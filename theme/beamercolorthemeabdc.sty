@@ -1,0 +1,95 @@
+% beamercolorthemeabdc.sty — colours of the "À bout de calcul" design system
+% Two registers: Papier (light, every content frame) and Noir (intertitles,
+% chapter cards). Values are the design-system tokens, unchanged.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{beamercolorthemeabdc}[2026/11/26 v1.0 A bout de calcul colour theme]
+
+% ---------------------------------------------------------------- tokens ----
+% Papier
+\definecolor{abdc-ground}{HTML}{F5F2EA}        % slide background
+\definecolor{abdc-ground-raised}{HTML}{ECE7DB} % code, tables, panels
+\definecolor{abdc-rule}{HTML}{C9C3B5}          % hairlines
+\definecolor{abdc-ink}{HTML}{111111}           % text
+\definecolor{abdc-ink-muted}{HTML}{55524C}     % captions, footers
+\definecolor{abdc-rouge}{HTML}{D0202E}         % the accent: one word per frame
+\definecolor{abdc-bleu}{HTML}{1E3A8A}          % second accent, model series
+\definecolor{abdc-jaune}{HTML}{F2C12E}         % fill only: highlighter, take-home
+% Noir
+\definecolor{abdc-noir}{HTML}{0E0E0E}
+\definecolor{abdc-noir-raised}{HTML}{1A1A1A}
+\definecolor{abdc-noir-rule}{HTML}{3A3A3A}
+\definecolor{abdc-noir-ink}{HTML}{F5F2EA}
+\definecolor{abdc-noir-muted}{HTML}{A8A49B}
+\definecolor{abdc-noir-rouge}{HTML}{F0453C}
+\definecolor{abdc-noir-bleu}{HTML}{7B97EE}
+% Data (Papier values; pgfplots cycle list in abdc-plots.sty)
+\definecolor{abdc-data1}{HTML}{1E3A8A}   % model, simulation, prediction
+\definecolor{abdc-data2}{HTML}{D0202E}   % observed, perturbation
+\definecolor{abdc-data3}{HTML}{A87400}   % third series (ochre, keeps 3:1)
+\definecolor{abdc-data4}{HTML}{6E6A62}   % control, baseline
+\definecolor{abdc-seq1}{HTML}{E3E8F5}
+\definecolor{abdc-seq2}{HTML}{A9B8E3}
+\definecolor{abdc-seq3}{HTML}{6F88CF}
+\definecolor{abdc-seq4}{HTML}{3B5BAF}
+\definecolor{abdc-seq5}{HTML}{1E3A8A}
+
+% ------------------------------------------------- switchable short names ----
+% Use these in documents. Inside Noir frames they switch to the Noir values.
+\colorlet{ground}{abdc-ground}
+\colorlet{raised}{abdc-ground-raised}
+\colorlet{rulecolor}{abdc-rule}
+\colorlet{ink}{abdc-ink}
+\colorlet{muted}{abdc-ink-muted}
+\colorlet{rouge}{abdc-rouge}
+\colorlet{bleu}{abdc-bleu}
+\colorlet{jaune}{abdc-jaune}
+
+% ---------------------------------------------------------- beamer colours ----
+\setbeamercolor{normal text}{fg=abdc-ink, bg=abdc-ground}
+\setbeamercolor{background canvas}{bg=abdc-ground}
+\setbeamercolor{structure}{fg=abdc-ink}
+\setbeamercolor{alerted text}{fg=abdc-rouge}
+\setbeamercolor{example text}{fg=abdc-bleu}
+\setbeamercolor{frametitle}{fg=abdc-ink, bg=}
+\setbeamercolor{kicker}{fg=abdc-ink-muted}
+\setbeamercolor{title}{fg=abdc-ink}
+\setbeamercolor{subtitle}{fg=abdc-ink}
+\setbeamercolor{footline}{fg=abdc-ink-muted}
+\setbeamercolor{page number in head/foot}{fg=abdc-ink-muted}
+\setbeamercolor{itemize item}{fg=abdc-ink}
+\setbeamercolor{itemize subitem}{fg=abdc-ink-muted}
+\setbeamercolor{enumerate item}{fg=abdc-ink}
+\setbeamercolor{block title}{fg=abdc-ink, bg=abdc-ground-raised}
+\setbeamercolor{block body}{fg=abdc-ink, bg=abdc-ground-raised}
+\setbeamercolor{block title alerted}{fg=abdc-ground, bg=abdc-rouge}
+\setbeamercolor{block title example}{fg=abdc-ground, bg=abdc-bleu}
+\setbeamercolor{caption name}{fg=abdc-ink-muted}
+\setbeamercolor{caption}{fg=abdc-ink-muted}
+\setbeamercolor{bibliography entry author}{fg=abdc-ink}
+\setbeamercolor{bibliography entry note}{fg=abdc-ink-muted}
+\setbeamercolor{palette primary}{fg=abdc-noir-ink, bg=abdc-noir} % moloch standout
+\setbeamercolor{progress bar}{fg=abdc-rouge, bg=abdc-rule}
+
+% ------------------------------------------------------------ Noir switch ----
+% Call inside a group, before \begin{frame}. Used by \intertitle, \finframe,
+% the chapter cards and the [noir] frame option.
+\newcommand{\abdcnoircolors}{%
+  \setbeamercolor{background canvas}{bg=abdc-noir}%
+  \setbeamercolor{normal text}{fg=abdc-noir-ink, bg=abdc-noir}%
+  \setbeamercolor{structure}{fg=abdc-noir-ink}%
+  \setbeamercolor{frametitle}{fg=abdc-noir-ink, bg=}%
+  \setbeamercolor{kicker}{fg=abdc-noir-muted}%
+  \setbeamercolor{footline}{fg=abdc-noir-muted}%
+  \setbeamercolor{itemize item}{fg=abdc-noir-ink}%
+  \setbeamercolor{alerted text}{fg=abdc-noir-rouge}%
+  \colorlet{ground}{abdc-noir}%
+  \colorlet{raised}{abdc-noir-raised}%
+  \colorlet{rulecolor}{abdc-noir-rule}%
+  \colorlet{ink}{abdc-noir-ink}%
+  \colorlet{muted}{abdc-noir-muted}%
+  \colorlet{rouge}{abdc-noir-rouge}%
+  \colorlet{bleu}{abdc-noir-bleu}%
+  \usebeamercolor[fg]{normal text}%
+}
+
+\endinput

@@ -1,0 +1,43 @@
+name: Build decks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        deck: [template, talks/2026-11-aim1-rewire]   # add new talks here
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch Jost
+        run: |
+          pip install fonttools
+          bash scripts/get-fonts.sh || echo "Jost not fetched: titles fall back to TeX Gyre Adventor"
+
+      - name: Build with LuaLaTeX
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: main.tex
+          working_directory: ${{ matrix.deck }}
+          latexmk_use_lualatex: true
+
+      - name: Name the PDF
+        run: |
+          name=$(basename "${{ matrix.deck }}")
+          cp "${{ matrix.deck }}/main.pdf" "$name.pdf"
+          echo "PDF_NAME=$name" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.PDF_NAME }}
+          path: ${{ env.PDF_NAME }}.pdf

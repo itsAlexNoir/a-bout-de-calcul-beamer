@@ -1,0 +1,100 @@
+% abdc-plots.sty — pgfplots and TikZ styles for "À bout de calcul"
+% Loaded by the beamer theme; can also be loaded alone in a standalone
+% figure (\usepackage{abdc-plots}) so figures and slides match.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{abdc-plots}[2026/11/26 v1.0 A bout de calcul plot styles]
+
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta, positioning, calc, shapes.geometric}
+\usepgfplotslibrary{colormaps}
+
+% Colours, if the colour theme is not loaded (standalone figures).
+\@ifundefined{\string\color@abdc-ink}{%
+  \definecolor{abdc-ground}{HTML}{F5F2EA}\definecolor{abdc-ground-raised}{HTML}{ECE7DB}
+  \definecolor{abdc-rule}{HTML}{C9C3B5}\definecolor{abdc-ink}{HTML}{111111}
+  \definecolor{abdc-ink-muted}{HTML}{55524C}\definecolor{abdc-rouge}{HTML}{D0202E}
+  \definecolor{abdc-bleu}{HTML}{1E3A8A}\definecolor{abdc-jaune}{HTML}{F2C12E}
+  \definecolor{abdc-data1}{HTML}{1E3A8A}\definecolor{abdc-data2}{HTML}{D0202E}
+  \definecolor{abdc-data3}{HTML}{A87400}\definecolor{abdc-data4}{HTML}{6E6A62}
+  \definecolor{abdc-seq1}{HTML}{E3E8F5}\definecolor{abdc-seq2}{HTML}{A9B8E3}
+  \definecolor{abdc-seq3}{HTML}{6F88CF}\definecolor{abdc-seq4}{HTML}{3B5BAF}
+  \definecolor{abdc-seq5}{HTML}{1E3A8A}
+  \colorlet{ground}{abdc-ground}\colorlet{raised}{abdc-ground-raised}
+  \colorlet{rulecolor}{abdc-rule}\colorlet{ink}{abdc-ink}\colorlet{muted}{abdc-ink-muted}
+  \colorlet{rouge}{abdc-rouge}\colorlet{bleu}{abdc-bleu}\colorlet{jaune}{abdc-jaune}
+}{}
+
+% ------------------------------------------------------------ colormaps ----
+% Sequential (unsigned: expression, density, attention) and diverging
+% (signed: log2FC, correlation, Δε; centre the limits on zero).
+\pgfplotsset{
+  colormap={abdc-seq}{HTML=(E3E8F5) HTML=(A9B8E3) HTML=(6F88CF) HTML=(3B5BAF) HTML=(1E3A8A)},
+  colormap={abdc-div}{HTML=(1E3A8A) HTML=(F5F2EA) HTML=(D0202E)},
+}
+
+% ----------------------------------------------------------- cycle list ----
+% Colour plus a second cue (marker or dash) so plots survive grayscale.
+\pgfplotscreateplotcyclelist{abdc}{%
+  {abdc-data1, line width=1pt, mark=*, mark size=1.1pt, mark options={solid}},%
+  {abdc-data2, line width=1pt, mark=square*, mark size=1.1pt, mark options={solid}},%
+  {abdc-data3, line width=1pt, dashed, mark=triangle*, mark size=1.4pt, mark options={solid}},%
+  {abdc-data4, line width=0.8pt, densely dotted, mark=o, mark size=1.1pt, mark options={solid}}%
+}
+
+% ---------------------------------------------------------- axis styles ----
+\pgfplotsset{
+  abdc/.style={
+    axis lines=left,
+    axis line style={rulecolor, line width=0.4pt, -},
+    tick style={rulecolor, line width=0.4pt},
+    major tick length=1.2mm,
+    tick align=outside,
+    ticklabel style={font=\scriptsize\sffamily, text=muted,
+                     /pgf/number format/assume math mode=true},
+    label style={font=\scriptsize, text=muted},
+    title style={font=\footnotesize\bfseries, text=ink},
+    cycle list name=abdc,
+    legend cell align=left,
+    legend style={draw=none, fill=none, font=\tiny\sffamily, text=ink,
+                  /tikz/every even column/.append style={column sep=3mm}},
+    every axis plot/.append style={line join=round},
+    enlargelimits=false,
+    clip=false,
+  },
+  % Heatmap of a matrix: abdc heatmap=seq or abdc heatmap=div
+  abdc heatmap/.style={
+    abdc,
+    axis lines=left,
+    axis line style={draw=none},
+    tick style={draw=none},
+    colormap name=abdc-#1,
+    colorbar,
+    colorbar style={width=2mm, axis line style={draw=none}, tick style={draw=none},
+                    ticklabel style={font=\tiny\sffamily, text=muted,
+                                     /pgf/number format/assume math mode=true}},
+    y dir=reverse,
+    point meta=explicit,
+  },
+  abdc heatmap/.default=div,
+  % Bars for signed values (div colours by sign are set per \addplot)
+  abdc bars/.style={abdc, ybar, bar width=4mm, axis x line=bottom, axis y line=left},
+}
+
+% --------------------------------------------------------- network styles ----
+% Activation: rouge with an arrowhead. Inhibition: bleu with a flat bar.
+% The arrowhead or bar is always the second cue; never colour alone.
+\tikzset{
+  gene/.style={circle, draw=ink, line width=0.6pt, fill=ground, minimum size=8mm,
+               inner sep=0pt, font=\tiny\bfseries, text=ink},
+  hub/.style={gene, fill=abdc-jaune, text=abdc-ink},
+  act/.style={-{Stealth[length=1.8mm, width=1.6mm]}, draw=rouge, line width=0.8pt, shorten >=0.4pt},
+  inh/.style={-{Bar[width=2.6mm, line width=1.3pt]}, draw=bleu, line width=0.8pt, shorten >=0.6pt},
+  flow/.style={-{Stealth[length=2mm, width=2mm]}, draw=ink, line width=1pt},
+  abdc box/.style={fill=raised, draw=none, rounded corners=0.2mm, inner sep=2.5mm,
+                   align=left, font=\scriptsize, text=ink},
+}
+
+\endinput

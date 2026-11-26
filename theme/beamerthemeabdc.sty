@@ -1,0 +1,258 @@
+% beamerthemeabdc.sty — "À bout de calcul", a Beamer theme for scientific talks
+%
+% Built on moloch (the maintained successor of metropolis). Clean Papier
+% frames for the science; Godard-style Noir intertitles and numbered chapter
+% cards for the structure of the talk.
+%
+%   \usetheme{abdc}                 % in the preamble
+%   \usetheme[chapterword=Chapter]{abdc}
+%
+% Options (also settable later with \abdcset{...}):
+%   chapterword = Chapitre     word on chapter cards and kickers
+%   chaptercards = true|false  insert a Noir chapter card at each \section
+%   footer = true|false        hairline footer with source and frame number
+%
+% Commands — see docs/usage.md for the full list with examples:
+%   \chapitre{Name}{Line}           section + Noir chapter card
+%   \intertitle{TEXT}               full Noir title card (uppercase)
+%   \finframe[Fin.]                 closing card
+%   \kicker{...}                    override the small line above a title
+%   \source{...}                    footer text (citation) for this frame
+%   \rouge{} \bleu{} \muted{}       the accents
+%   \highlight{}                    jaune highlighter behind a phrase
+%   \metric[colour]{value}{label}   a headline number
+%   \labeltext{}                    small uppercase label
+%   envs: codepanel, panel, takehome
+%   frame option: [noir]
+%
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{beamerthemeabdc}[2026/11/26 v1.0 A bout de calcul Beamer theme]
+
+\RequirePackage{pgfopts}
+\RequirePackage{etoolbox}
+
+% ---------------------------------------------------------------- options ----
+\def\abdc@chapword{Chapitre}
+\newif\ifabdc@chaptercards \abdc@chaptercardstrue
+\newif\ifabdc@footer \abdc@footertrue
+\pgfkeys{
+  /abdc/.cd,
+  chapterword/.code   = {\def\abdc@chapword{#1}},
+  chaptercards/.is if = abdc@chaptercards,
+  footer/.is if       = abdc@footer,
+}
+\newcommand{\abdcset}[1]{\pgfkeys{/abdc/.cd,#1}}
+\ProcessPgfPackageOptions{/abdc}
+
+% ------------------------------------------------------------------ base ----
+\usetheme[sectionpage=none, subsectionpage=none, progressbar=none]{moloch}
+\usecolortheme{abdc}
+\usefonttheme{abdc}
+
+\RequirePackage{abdc-plots}
+\RequirePackage{booktabs}
+\RequirePackage{colortbl}
+\RequirePackage{tabularx}
+\RequirePackage[most]{tcolorbox}
+\RequirePackage[detect-all, group-separator={,}, group-minimum-digits=4,
+                output-decimal-marker={.}, uncertainty-mode=separate,
+                per-mode=symbol]{siunitx}
+\RequirePackage{textcase}
+
+% ---------------------------------------------------------------- layout ----
+% 8 mm side margins on the 160 mm wide 16:9 canvas (96 px of 1920).
+\newlength{\abdcmargin}\setlength{\abdcmargin}{8mm}
+\setbeamersize{text margin left=\abdcmargin, text margin right=\abdcmargin}
+\beamer@centeredfalse            % frames start under the title, like the design system
+\setlength{\parskip}{0.45em}
+\linespread{1.12}
+\setbeamertemplate{navigation symbols}{}
+
+% Tables: hairlines in the rule colour.
+\arrayrulecolor{rulecolor}
+\setlength{\heavyrulewidth}{0.5pt}
+\setlength{\lightrulewidth}{0.3pt}
+\setlength{\cmidrulewidth}{0.3pt}
+\renewcommand{\arraystretch}{1.25}
+\newcommand{\thead}[1]{\textbf{#1}}
+% tabularx X columns are ragged-right (no stretched word spacing).
+\renewcommand{\tabularxcolumn}[1]{>{\raggedright\arraybackslash}p{#1}}
+% Explicit text colour in tables (keeps them visible in the notes build).
+\AtBeginEnvironment{tabularx}{\color{ink}}
+\AtBeginEnvironment{tabular}{\color{ink}}
+
+% -------------------------------------------------------------- accents ----
+% Robust, so \MakeTextUppercase (intertitles, kickers) leaves colour names alone.
+\DeclareRobustCommand{\rouge}[1]{{\color{rouge}#1}}
+\DeclareRobustCommand{\bleu}[1]{{\color{bleu}#1}}
+\DeclareRobustCommand{\muted}[1]{{\color{muted}#1}}
+\DeclareRobustCommand{\highlight}[1]{{\setlength{\fboxsep}{0.8pt}\colorbox{abdc-jaune}{\strut\color{abdc-ink}#1}}}
+\newcommand{\labeltext}[1]{{\abdcdisplaysemi\fontsize{6.5}{8}\selectfont
+  \addfontfeatures{LetterSpace=14}\MakeTextUppercase{#1}}}
+
+% Headline number: \metric[rouge]{0.946}{gene split, median of 50 runs}
+\newcommand{\metric}[3][ink]{%
+  {\abdcmonomedium\fontsize{22}{22}\selectfont\color{#1}#2\par}%
+  \vskip 0.8mm%
+  {\fontsize{7.5}{9.5}\selectfont\color{muted}#3\par}}
+
+% Inline data marks: \databar{24mm}{bleu} draws a bar; \swatch{bleu} a legend key.
+\newcommand{\databar}[3][2.4mm]{{\color{#3}\rule[-0.25ex]{#2}{#1}}}
+\newcommand{\swatch}[1]{{\color{#1}\rule[-0.1ex]{1.6mm}{1.6mm}}}
+
+% -------------------------------------------------------------- boxes ----
+\tcbset{abdc/.style={enhanced, colback=raised, colframe=raised, boxrule=0pt,
+  arc=0.2mm, left=3mm, right=3mm, top=2.5mm, bottom=2.5mm, before upper app={\setlength{\parskip}{0.4em}\raggedright}}}
+% code / equations written as code
+\newtcolorbox{codepanel}[1][]{abdc, fontupper=\ttfamily\fontsize{7.8}{11.5}\selectfont, #1}
+\newcommand{\codecomment}[1]{{\color{muted}\#\ #1}}
+% a raised card, optional label: \begin{panel}[label=Stage 1]
+\pgfkeys{/tcb/label/.style={before upper={{\color{muted}\labeltext{#1}}\par\vskip1mm}}}
+\newtcolorbox{panel}[1][]{abdc, left=3.5mm, right=3.5mm, top=3mm, bottom=3mm, #1}
+% take-home: jaune fill, ink text, square
+\newtcolorbox{takehome}[1][]{enhanced, colback=abdc-jaune, colframe=abdc-jaune,
+  boxrule=0pt, sharp corners, left=4.5mm, right=4.5mm, top=4mm, bottom=4mm,
+  before upper app={\raggedright},
+  fontupper=\fontsize{11.5}{15}\selectfont\color{abdc-ink}, #1}
+
+% ------------------------------------------------------------- itemize ----
+\setbeamertemplate{itemize item}{\raisebox{0.28ex}{\color{ink}\rule{0.85ex}{0.85ex}}}
+\setbeamertemplate{itemize subitem}{\raisebox{0.35ex}{\color{muted}\rule{0.6ex}{0.6ex}}}
+\setbeamertemplate{enumerate item}{\abdcdisplay\color{rouge}\insertenumlabel}
+\setlength{\leftmargini}{1.4em}
+\addtobeamertemplate{itemize/enumerate body begin}{}{\setlength{\itemsep}{0.7em}}
+
+% -------------------------------------------------- per-frame variables ----
+\def\abdc@kicker{}\def\abdc@source{}
+\newcommand{\kicker}[1]{\gdef\abdc@kicker{#1}}
+\newcommand{\source}[1]{\gdef\abdc@source{#1}}
+\BeforeBeginEnvironment{frame}{\gdef\abdc@kicker{\abdc@defaultkicker}\gdef\abdc@source{}}
+\def\abdc@chapname{}
+\newcommand{\abdc@defaultkicker}{%
+  \ifx\abdc@chapname\@empty\else\abdc@chapword~\thesection~— \abdc@chapname\fi}
+
+% ----------------------------------------------------------- frametitle ----
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \vskip 7.5mm
+  \begin{beamercolorbox}[wd=\paperwidth, sep=0pt, leftskip=\abdcmargin,
+      rightskip=\the\glueexpr\abdcmargin plus 1fill\relax]{frametitle}%
+    \ifx\abdc@kicker\@empty\else
+      {\usebeamerfont{kicker}\usebeamercolor[fg]{kicker}%
+       \addfontfeatures{LetterSpace=14}\MakeTextUppercase{\abdc@kicker}\par}%
+      \vskip 2.2mm
+    \fi
+    {\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}
+     \hyphenpenalty=10000\exhyphenpenalty=10000\insertframetitle\par}%
+  \end{beamercolorbox}%
+  \vskip 3mm
+}
+\setbeamertemplate{frametitle continuation}{\,\muted{(\insertcontinuationcount)}}
+
+% --------------------------------------------------------------- footline ----
+\setbeamertemplate{footline}{%
+  \ifabdc@footer
+    \hspace*{\abdcmargin}%
+    \begin{minipage}[b]{\dimexpr\paperwidth-2\abdcmargin\relax}
+      {\color{rulecolor}\rule{\linewidth}{0.3pt}}\par\vskip 1.1mm
+      {\usebeamerfont{footline}\usebeamercolor[fg]{footline}%
+       \abdc@source\hfill\insertframenumber}%
+    \end{minipage}\par
+    \vskip 4.5mm
+  \fi
+}
+
+% ------------------------------------------------------------- Noir frames ----
+\newif\ifabdc@noir
+\define@key{beamerframe}{noir}[true]{%
+  \abdc@noirtrue\begingroup\abdcnoircolors}
+\pretocmd{\beamer@reseteecodes}{\ifabdc@noir\endgroup\abdc@noirfalse\fi}{}{}
+
+% Full title card: \intertitle{Does it\\ \rouge{transfer?}}
+% Speaker notes go in the optional argument: \intertitle[note text]{...}
+\newcommand{\intertitle}[2][]{%
+  {\abdcnoircolors
+   \frame[plain, noframenumbering]{%
+     \vfill
+     {\usebeamerfont{intertitle}\raggedright\hyphenpenalty=10000\exhyphenpenalty=10000
+      \MakeTextUppercase{#2}\par}%
+     \vskip 4mm
+     \ifblank{#1}{}{\note{#1}}}}}
+
+% Closing card: \finframe or \finframe[note text]
+\newcommand{\finframe}[1][]{\intertitle[#1]{Fin.}}
+
+% Chapter card at every \section (or \chapitre)
+\newcommand{\abdc@chapline}{}
+\newcommand{\chapitre}[2]{%
+  \gdef\abdc@chapname{#1}\gdef\abdc@chapline{#2}\section{#1}}
+\AtBeginSection{%
+  \ifx\abdc@chapline\@empty\gdef\abdc@chapname{\insertsectionhead}\fi
+  \ifabdc@chaptercards
+  {\abdcnoircolors
+   \frame[plain, noframenumbering]{%
+     \vfill
+     {\usebeamerfont{chapter number}\color{rouge}\thesection\par}%
+     \vskip 9mm
+     {\usebeamerfont{kicker}\usebeamercolor[fg]{kicker}\addfontfeatures{LetterSpace=14}%
+      \MakeTextUppercase{\abdc@chapword~\thesection~— \insertsectionhead}\par}%
+     \vskip 2.5mm
+     \ifx\abdc@chapline\@empty\else
+       \begin{minipage}{0.78\textwidth}
+         \usebeamerfont{chapter line}\raggedright\hyphenpenalty=10000\exhyphenpenalty=10000
+         \MakeTextUppercase{\abdc@chapline}\par
+       \end{minipage}\par
+     \fi
+     \vskip 3mm}}%
+  \fi
+  \gdef\abdc@chapline{}%
+}
+
+% ------------------------------------------------------------- title page ----
+% Colour blocks on the right (rouge slab, bleu block, jaune and ink strips),
+% the title block bottom-left. \titlekicker{} sets the small line on top.
+\def\abdc@titlekicker{}
+\newcommand{\titlekicker}[1]{\def\abdc@titlekicker{#1}}
+\newcommand{\abdc@titleblocks}{%
+  \begin{tikzpicture}
+    \useasboundingbox (0,0) rectangle (\paperwidth,\paperheight);
+    % geometry from the cover of the design system, 1 px = 1/12 mm
+    \fill[abdc-rouge] (96mm,0) rectangle ++(16mm,\paperheight);
+    \fill[abdc-bleu]  (112mm,\paperheight) rectangle ++(32mm,-70mm);
+    \fill[abdc-jaune] (144mm,\paperheight) rectangle ++(8mm,-16mm);
+    \fill[abdc-ink]   (144mm,\paperheight-16mm) rectangle ++(8mm,-40mm);
+  \end{tikzpicture}}
+\setbeamertemplate{title page}{%
+  \vfill
+  \begin{minipage}[b]{80mm}
+    \ifx\abdc@titlekicker\@empty\else
+      {\usebeamerfont{kicker}\usebeamercolor[fg]{kicker}\addfontfeatures{LetterSpace=14}%
+       \MakeTextUppercase{\abdc@titlekicker}\par}\vskip 3mm
+    \fi
+    {\usebeamerfont{title}\usebeamercolor[fg]{title}\raggedright\inserttitle\par}%
+    \ifx\insertsubtitle\@empty\else
+      \vskip 3mm{\usebeamerfont{subtitle}\usebeamercolor[fg]{subtitle}\raggedright\insertsubtitle\par}%
+    \fi
+    \vskip 3mm
+    {\usebeamerfont{author}\color{muted}\insertauthor
+     \ifx\insertinstitute\@empty\else~·~\insertinstitute\fi
+     \ifx\insertdate\@empty\else~·~\insertdate\fi\par}%
+  \end{minipage}%
+  \vskip 2mm
+}
+% \maketitle and \titlepage both give the cover.
+\renewcommand{\maketitle}{%
+  {\setbeamertemplate{background}{\abdc@titleblocks}%
+   \frame[plain, noframenumbering]{\titlepage}}}
+
+% ------------------------------------------------------------ speaker notes ----
+% Build with notes on a second screen: define \abdcnotes before the class,
+% e.g.  latexmk -usepretex='\def\abdcnotes{}' -jobname=main-notes main.tex
+\ifdefined\abdcnotes
+  \setbeameroption{show notes on second screen=right}
+  \setbeamertemplate{note page}{\vskip 6mm\hspace*{6mm}%
+    \begin{minipage}[t]{134mm}\fontsize{8.5}{11.5}\selectfont\raggedright
+      {\labeltext{\insertframenumber\ · notes}}\par\vskip 2mm\insertnote\end{minipage}}
+\fi
+
+\endinput

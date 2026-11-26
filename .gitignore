@@ -1,0 +1,24 @@
+# LaTeX build files
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.vrb
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.xdv
+*.bbl
+*.bcf
+*.blg
+*.run.xml
+_minted*/
+# Build outputs (CI attaches the PDFs; remove these lines to commit them)
+main.pdf
+main-notes.pdf
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/

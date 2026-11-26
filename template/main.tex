@@ -1,0 +1,171 @@
+% ---------------------------------------------------------------------------
+%  À bout de calcul — starter template
+%  Copy this folder to start a new talk. Build with:   latexmk
+%  (the .latexmkrc next to this file selects LuaLaTeX and finds ../theme)
+% ---------------------------------------------------------------------------
+\documentclass[10pt, aspectratio=169]{beamer}
+\usetheme{abdc}               % options: chapterword=Chapter, chaptercards=false, footer=false
+
+\titlekicker{Project · Aim · Venue}
+\title{One claim, in sentence case, with one \rouge{red} word}
+\subtitle{A subtitle that says what the talk shows, in one line}
+\author{Alex de la Calle}
+\institute{IBFG}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+% ===========================================================================
+\chapitre{Problem}{One line that states what this chapter shows.}
+% ===========================================================================
+
+\begin{frame}{Negative feedback with delay \rouge{creates} oscillations}
+  \source{Monk, Curr.\ Biol.\ 2003}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.56\textwidth}
+      \begin{itemize}
+        \item Hes1 represses its own transcription with a delay of about \SI{20}{\minute}
+        \item Above a critical delay $\tau^\ast$, the steady state loses stability
+        \item Predicted period: \highlight{\SI{2.1 \pm 0.2}{\hour}}, observed \SI{2}{\hour}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \begin{codepanel}
+        \codecomment{delayed negative feedback}\\
+        dm/dt = \bleu{\(\alpha\)}·f(p(t−\bleu{\(\tau\)})) − \bleu{\(\mu\)}m\\
+        dp/dt = \bleu{\(\beta\)}·m − \bleu{\(\nu\)}p\\[2mm]
+        \codecomment{Hill repression, n = 5}\\
+        f(p) = 1 / (1 + (p/\bleu{K})\textasciicircum n)
+      \end{codepanel}
+      \vspace{2mm}
+      The same model as an equation:
+      \[ \frac{dm}{dt} = \alpha\, f\bigl(p(t-\tau)\bigr) - \mu m \]
+    \end{column}
+  \end{columns}
+  \note{Speaker notes go here. Build main-notes.pdf with: make notes}
+\end{frame}
+
+\intertitle{The cell\\ does not\\ \rouge{average}.}
+
+% ===========================================================================
+\chapitre{Results}{The delay model reproduces the data.}
+% ===========================================================================
+
+\begin{frame}{The delay model reproduces Hes1 oscillations}
+  \source{Illustrative data}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.62\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[abdc, width=\linewidth, height=46mm,
+            xlabel={Time (h)}, ylabel={Hes1 (norm.)}, xmin=0, xmax=10, ymin=0, ymax=1.1,
+            legend columns=3, legend style={at={(0,1.08)}, anchor=south west}]
+          \addplot[abdc-data1, line width=1.2pt, smooth, domain=0:10, samples=120]
+            {0.5 + 0.38*sin(deg(2*pi*x/2.1 - 0.9))*exp(-0.03*x)};
+          \addlegendentry{Model, $\tau = 18$ min}
+          \addplot[only marks, abdc-data2, mark=*, mark size=1.4pt] coordinates {
+            (0,0.2) (0.75,0.72) (1.5,0.86) (2.25,0.36) (3,0.18) (3.75,0.7) (4.5,0.84)
+            (5.25,0.42) (6,0.2) (6.75,0.64) (7.5,0.8) (8.25,0.44) (9,0.24) (9.75,0.62)};
+          \addlegendentry{Observed}
+          \addplot[abdc-data4, densely dashed, line width=0.8pt, domain=0:10, samples=60]
+            {0.5 - 0.3*exp(-1.2*x)};
+          \addlegendentry{No delay}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.33\textwidth}
+      \metric[rouge]{R² = 0.94}{Fit to 14 time points, 3 replicates.\\ Period \SI{2.1 \pm 0.2}{\hour}.}
+      \vspace{5mm}
+      {\large Without the delay, the same network settles to a steady state.\par}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{One hub \rouge{gates} the inflammatory response}
+  \source{Illustrative network}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.6\textwidth}
+      \centering
+      \begin{tikzpicture}[x=11mm, y=11mm]
+        \node[gene] (tnf)  at (0,2)   {TNF};
+        \node[gene] (il1b) at (0,0)   {IL1B};
+        \node[hub]  (nfkb) at (2.2,1) {NFKB1};
+        \node[gene] (il6)  at (4.4,2.2) {IL6};
+        \node[gene] (cxcl) at (4.4,1) {CXCL8};
+        \node[gene] (ikb)  at (4.4,-0.2) {NFKBIA};
+        \node[gene] (a20)  at (2.2,-0.6) {TNFAIP3};
+        \draw[act] (tnf) -- (nfkb);
+        \draw[act] (il1b) -- (nfkb);
+        \draw[act] (nfkb) -- (il6);
+        \draw[act] (nfkb) -- (cxcl);
+        \draw[act] (nfkb) -- (ikb);
+        \draw[inh] (ikb) to[bend left=35] (nfkb);
+        \draw[act] (nfkb) -- (a20);
+        \draw[inh] (a20) -- (il1b);
+        \draw[act] (il6) -- (cxcl);
+      \end{tikzpicture}\\[1mm]
+      {\tiny\color{ink}
+       \tikz[baseline=-0.6ex]\draw[act] (0,0) -- (5mm,0); \labeltext{Activation}\quad
+       \tikz[baseline=-0.6ex]\draw[inh] (0,0) -- (5mm,0); \labeltext{Inhibition}\quad
+       \tikz[baseline=-0.6ex]\node[hub, minimum size=2mm] {}; \labeltext{Hub}}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \begin{itemize}
+        \item Inferred from 1,204 single-cell profiles, 6 time points
+        \item Two negative feedback loops close on the hub
+        \item Removing NFKB1 disconnects 5 of 7 genes
+      \end{itemize}
+      \vspace{2mm}
+      {\scriptsize\muted{Edges kept at posterior probability $> 0.8$. Arrowheads and bars, not colour alone, give the sign.}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Knockout inverts the early response}
+  \source{Illustrative data}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.62\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[abdc heatmap=div, width=0.92\linewidth, height=44mm,
+            point meta min=-3, point meta max=3,
+            xtick=data, colorbar style={ytick={-3,0,3}, yticklabels={$-3$,0,$+3$}},
+            ytick={0,...,5}, yticklabels={IL6,CXCL8,TNF,NFKBIA,TNFAIP3,IL1B},
+            yticklabel style={font=\tiny\bfseries\sffamily, text=ink},
+            xtick={0,...,7}, xticklabels={0.5,1,2,4,0.5,1,2,4},
+            xticklabel style={font=\tiny\sffamily, text=muted}]
+          \addplot[matrix plot*, mesh/cols=8, point meta=explicit, draw=ground, line width=0.6pt]
+            table[meta=v] {figures/heatmap.dat};
+          \node[font=\tiny\bfseries, text=ink, anchor=south] at (axis cs:1.5,-0.75) {\labeltext{Wild type}};
+          \node[font=\tiny\bfseries, text=ink, anchor=south] at (axis cs:5.5,-0.75) {\labeltext{NFKB1 KO}};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize\muted{Hours after stimulation · colour: log$_2$ fold change vs.\ 0 h}}
+    \end{column}
+    \begin{column}{0.33\textwidth}
+      \metric[rouge]{6 / 6}{genes change sign at 1 h in the knockout.\\ Bulk RNA-seq, $n = 3$ per time point.}
+      \vspace{5mm}
+      {\large The hub is needed for the first wave, not for the second.\par}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{A table, with hairlines only}
+  \source{booktabs + siunitx}
+  \begin{tabularx}{\textwidth}{@{} l X S[table-format=1.3] S[table-format=1.2] @{}}
+    \toprule
+    \thead{Split} & \thead{What is hidden} & {\thead{DMF $r$}} & {\thead{ε, frac.}} \\
+    \midrule
+    Gene & A block of genes, in both roles & 0.946 & 0.29 \\
+    Pair & One gene pair; both genes stay known & 0.965 & 0.50 \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{6mm}
+  \begin{takehome}
+    \textbf{Take-home.} One jaune box per talk, with the sentence you want people to repeat.
+  \end{takehome}
+\end{frame}
+
+\finframe
+
+\end{document}

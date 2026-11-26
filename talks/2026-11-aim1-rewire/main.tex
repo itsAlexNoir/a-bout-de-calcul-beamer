@@ -1,0 +1,608 @@
+% ---------------------------------------------------------------------------
+%  Aim 1 Rewire — Preliminary results
+%  Ported from the Claude Slides deck of 3 November 2026 to the abdc theme.
+%  Build: latexmk            Notes on a second screen: make notes (repo root)
+% ---------------------------------------------------------------------------
+\documentclass[9pt, aspectratio=169]{beamer}
+\usetheme{abdc}
+
+\titlekicker{Aim 1 · Rewire · Preliminary results}
+\title{Predicting double-mutant \rouge{fitness} with a graph network}
+\subtitle{Stage 1 of M4: a graph attention network trained on the 2016 yeast genetic interaction map}
+\author{Alex de la Calle}
+\institute{Lab meeting}
+\date{draft, 3 November 2026}
+
+% Small helpers for this deck
+\newcommand{\eps}{\(\varepsilon\)}
+\newcommand{\deps}{\(\Delta\varepsilon\)}
+\newcommand{\degC}{\,°C}
+% Slide-local layout helpers (must live outside frames)
+\newcommand{\cpair}[3]{% label, r, ceiling  (bar length: value × 60 mm)
+  \parbox[c]{27mm}{\raggedright #1}%
+  \parbox[c]{60mm}{%
+    \databar{\fpeval{#2*60}mm}{abdc-data4}~{\scriptsize\muted{r = #2}}\\[0.6mm]
+    \databar{\fpeval{#3*60}mm}{bleu}~{\scriptsize\bleu{ceiling #3}}}\par\vspace{2.5mm}}
+
+\newcommand{\rung}[3][]{%
+  \noindent\parbox[c]{12mm}{\abdcmonomedium\fontsize{13}{13}\selectfont #2}%
+  \parbox[c]{\dimexpr\textwidth-12mm-38mm}{#3}%
+  \parbox[c]{38mm}{\raggedleft #1}\par}
+
+\newcommand{\rungsep}{\vspace{0.2mm}{\color{rulecolor}\rule{\textwidth}{0.3pt}}\par\vspace{0.2mm}}
+
+\newcommand{\ebar}[4]{% label, value, colour, value text colour  (bar: value × 70 mm)
+  \parbox[c]{36mm}{\raggedright #1}%
+  \databar[3.2mm]{\fpeval{max(#2,0.006)*70}mm}{#3}~{\small\color{#4}#2}\par\vspace{2.6mm}}
+
+\newcommand{\bignum}[3][ink]{\metric[#1]{#2}{#3}}
+
+\begin{document}
+
+{\maketitle}
+\note{Draft for colleagues: preliminary work and results of Aim 1 (Rewire). The talk follows the order: the problem, the goal, the data, the noise ceiling, splits, models (especially the GNN), metrics, results. Replace the date and the venue before presenting.}
+
+% ===========================================================================
+\chapitre{Problem}{The network changes with the environment.}
+% ===========================================================================
+
+\begin{frame}{Genetic interactions \rouge{change} with the environment}
+  \source{Costanzo et al., Science 2021}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.56\textwidth}
+      \begin{itemize}
+        \item Two genes interact when the double mutant grows better or worse than the single mutants predict.
+        \item Costanzo et al.\ (2021) measured about 30,000 gene pairs in 14 conditions: drugs, a different sugar, high salt.
+        \item Most interactions hold. A minority appear, disappear or change sign. This is rewiring.
+        \item Rewiring has been described. Nobody has predicted it from data.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \begin{codepanel}[fontupper=\ttfamily\fontsize{8.5}{14}\selectfont]
+        \codecomment{interaction score}\\
+        \eps(a,b) = f(ab) − f(a)·f(b)\\[3mm]
+        \codecomment{rewiring in condition c}\\
+        \deps(c) = \eps(c) − \eps(ref)
+      \end{codepanel}
+    \end{column}
+  \end{columns}
+  \note{f(a) is the fitness of the strain lacking gene a; f(ab) of the strain lacking a and b. ε is how far the double mutant is from the multiplicative expectation: negative means it grows worse than expected, positive better. Δε is the change from the reference condition to a test condition c. Costanzo 2021 shows most interactions hold; a minority gain, lose or change. Nobody has predicted this from data; the only predictive models are mechanistic and cover metabolic genes.}
+\end{frame}
+
+\begin{frame}{Main goal: can a cheap screen \rouge{predict} an expensive one?}
+  \source{Aim 1 — Rewire, §0}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.56\textwidth}
+      \begin{takehome}[fontupper=\fontsize{10}{13.5}\selectfont\color{abdc-ink}]
+        Given the interaction network in the standard condition and a single-mutant screen in a new condition, predict which gene pairs change their interaction.
+      \end{takehome}
+      \vspace{0mm}
+      {\small Either answer is useful. Yes gives a cheap method. No shows that rewiring cannot be predicted from these inputs.\par}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \bignum{≈ 5,000}{strains grown by a single-mutant screen}
+      \vspace{2mm}{\color{rulecolor}\rule{\linewidth}{0.3pt}}\vspace{2mm}
+      \bignum[rouge]{millions}{strains grown by a double-mutant screen}
+    \end{column}
+  \end{columns}
+  \note{The question: given the standard-condition network and a single-mutant screen in a new condition, can we predict which pairs change? It matters for science (does rewiring follow rules?) and for cost: a single-mutant screen grows about 5,000 strains, a double-mutant screen grows millions. The question can be answered with existing data because Costanzo 2021 measured both in the same 14 conditions.}
+\end{frame}
+
+\begin{frame}{Specific goal: predict double-mutant \rouge{fitness} in the reference condition}
+  \source{Aim 1 — Transfer model (M4), §1 and §3}
+  \begin{columns}[c, onlytextwidth]
+    \begin{column}{0.44\textwidth}
+      \begin{panel}[top=2mm, bottom=2mm]
+        {\color{rouge}\labeltext{Stage 1 — this talk}}\par
+        {\abdcdisplay\large Learn f(ab)\par}
+        \small A graph model trained on the Costanzo 2016 map: 17 million double mutants in the reference condition.
+      \end{panel}
+    \end{column}
+    \begin{column}{0.06\textwidth}
+      \centering\tikz\draw[flow] (0,0) -- (6mm,0);
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{panel}[top=2mm, bottom=2mm]
+        {\color{muted}\labeltext{Stage 2}}\par
+        {\abdcdisplay\large Swap in the new condition\par}
+        \small Feed that condition’s single-mutant fitness to the same model and read the change in \eps.
+      \end{panel}
+    \end{column}
+  \end{columns}
+  \vspace{1mm}
+  \begin{columns}[c, onlytextwidth]
+    \begin{column}{0.54\textwidth}
+      \begin{codepanel}[fontupper=\ttfamily\fontsize{7.8}{11}\selectfont]
+        f\_pred(ab) = h( g(f\_a) + g(f\_b) + z(ab) )
+      \end{codepanel}
+    \end{column}
+    \begin{column}{0.42\textwidth}\small
+      Why stage 1 first: the 2021 data hold only single-mutant fitness per condition and about 26 × 1,209 pairs, too few to train a graph network.
+    \end{column}
+  \end{columns}
+  \note{This talk covers stage 1 of M4. Stage 1 learns double-mutant fitness (DMF) in the reference condition from the genome-scale 2016 map. Stage 2 will keep the pair term z fixed, replace the single-mutant fitness with the new condition's values, and read the change in interaction. Why start here: the 2021 data have no double-mutant fitness released, only single-mutant fitness per condition, and about 26 x 1,209 pairs, too few for a graph network. If DMF were just f\_a times f\_b plus a fixed constant, the model would predict no change (M0); the learned curve h is what could make it change.}
+\end{frame}
+
+% ===========================================================================
+\chapitre{Data and noise}{What we measured, and how much of it is signal.}
+% ===========================================================================
+
+\begin{frame}{Two datasets: one trains the pair term, one tests \rouge{conditions}}
+  \source{Costanzo et al., Science 2016 and 2021}
+  \begin{tabularx}{\textwidth}{@{} >{\hsize=0.75\hsize}X >{\hsize=1.35\hsize}X >{\hsize=0.9\hsize}X @{}}
+    \toprule
+    \thead{Dataset} & \thead{What it provides} & \thead{Used for} \\
+    \midrule
+    Costanzo 2016 (Data File S1) & DMF and SMF at 26\degC{} and 30\degC: 17.15\,M pair measurements, 9,857 strains & Stage 1: trains and tests the graph model \\
+    Costanzo 2021 & SMF and \eps{} in 14 conditions: about 30,000 pairs (26 queries × 1,209 array strains); no DMF released & Stage 2: tests in new conditions (E3, E4a) \\
+    BioGRID, STRING, complexes, GO slim & Physical links, complex membership, process annotation & Graph edges and node features \\
+    \bottomrule
+  \end{tabularx}
+  \note{DMF is double-mutant fitness, SMF single-mutant fitness. The 2016 map is the only dataset large enough to train a graph model: 17.15 million pair measurements. The 2021 release has the 14 conditions but no double-mutant fitness, so it is used to test transfer to new conditions. The graph edges and node features come from public annotation: BioGRID physical interactions, protein complexes, STRING at 0.70 or above, GO slim process.}
+\end{frame}
+
+\begin{frame}{Most training rows are deletion pairs at \rouge{30\,°C}}
+  \source{Costanzo et al., Science 2016, Data File S1; Aim 1 — Transfer model §2.1}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.31\textwidth}\bignum{17.15 M}{pair measurements read}\end{column}
+    \begin{column}{0.31\textwidth}\bignum{16.18 M}{rows used, after filling or dropping missing fitness}\end{column}
+    \begin{column}{0.31\textwidth}\bignum{9,857}{strains (graph nodes) of 5,873 genes}\end{column}
+  \end{columns}
+  \vspace{4mm}
+  {\scriptsize\muted{Rows by screen and temperature}}\par\vspace{1mm}
+  \begin{tikzpicture}
+    \pgfmathsetmacro{\W}{\textwidth/1cm/17.14}
+    \fill[abdc-bleu]  (0,0) rectangle ++(1.61*\W, 0.42);
+    \fill[abdc-data3] (1.61*\W,0) rectangle ++(13.36*\W, 0.42);
+    \fill[abdc-seq3]  (14.97*\W,0) rectangle ++(2.12*\W, 0.42);
+    \fill[abdc-data4] (17.09*\W,0) rectangle ++(0.05*\W, 0.42);
+  \end{tikzpicture}\par\vspace{1mm}
+  {\scriptsize
+   \swatch{abdc-bleu}~Deletion array, 26\degC{} · 1.61\,M\quad
+   \swatch{abdc-data3}~Deletion array, 30\degC{} · 13.36\,M\quad
+   \swatch{abdc-seq3}~TS array, 26\degC{} · 2.12\,M\quad
+   \swatch{abdc-data4}~TS array, 30\degC{} · 0.05\,M\par}
+  \vspace{3mm}
+  78\,\% of the rows are deletion × deletion screens at 30\degC. By design: those pairs exist only at 30\degC{} and make up about 46\,\% of the 2021 pairs.
+  \note{Counts: 17.15 M rows in gi\_2016.parquet; 16.18 M used after filling 0.62 M missing single-mutant fitness from the workbook and dropping 0.91 M rows still without SMF or DMF. 9,857 strains (alleles) of 5,873 genes; one gene can have several strains. TS means temperature-sensitive alleles of essential genes. Each row enters with its own single-mutant fitness at its own temperature. Correction found on 2026-10-24: only TS strains have a different SMF at 26 and 30 degrees; for deletion and DAmP strains the 2016 values are the same at both temperatures, because Costanzo 2016 averaged them. This matters later for the transfer test.}
+\end{frame}
+
+\begin{frame}{A noisy target \rouge{caps} what any model can score}
+  \source{Aim 1 — Noise ceiling, §8.3}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.56\textwidth}
+      \begin{itemize}
+        \item Each measured score is the true value plus noise. A perfect model cannot match the noise.
+        \item Two independent measurements of one quantity give the reliability R: the share of the variance that is signal.
+        \item A perfect predictor correlates with a measurement at \(\sqrt{R}\). This is the noise ceiling.
+        \item A score above the ceiling signals a leak, not a good model.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \begin{codepanel}[fontupper=\ttfamily\fontsize{8.5}{14}\selectfont]
+        \codecomment{two measurements}\\
+        R = r(M, T)\\[3mm]
+        \codecomment{ceiling, Pearson}\\
+        ceiling = \(\sqrt{\mathrm{R}}\)\\[3mm]
+        \codecomment{example}\\
+        R = 0.30 → ceiling 0.55
+      \end{codepanel}
+    \end{column}
+  \end{columns}
+  \note{Reliability R is estimated from how well two measurements of the same quantity agree. The ceiling is the square root of R, not R: a perfect predictor of the true value correlates with a noisy measurement at sqrt(R). For R = 0.3 the ceiling is 0.55. The ceiling counts what the two measurements share, including shared errors, so a fraction of ceiling above 1 means a leak (information the test target shares with training), not a good model. Every score in this talk is read against a ceiling for its own group.}
+\end{frame}
+
+\begin{frame}{The ceiling is low, and it \rouge{depends} on temperature}
+  \source{T and M: \eps{} of the two orientations of one gene pair; 268,075 units (gene pair × temperature)}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.64\textwidth}
+      \cpair{All gene pairs}{0.17}{0.41}
+      \cpair{26\degC{} (TS pairs)}{0.36}{0.60}
+      \cpair{30\degC{} (deletion pairs)}{0.13}{0.36}
+      \cpair{2021 gene pairs}{0.53}{0.73}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      {\large A perfect model reaches a Pearson of 0.60 at 26\degC{} and only 0.36 at 30\degC.\par}
+      \vspace{4mm}
+      {\scriptsize\swatch{abdc-data4}~agreement of two measurements, r\par
+       \swatch{bleu}~ceiling for a model, \(\sqrt{r}\)\par}
+    \end{column}
+  \end{columns}
+  \note{For the 2016 map, the reliability is estimated from the two orientations of a gene pair: A as query with B as array (T), and B as query with A as array (M). They agree at r = 0.17 over the whole map, 0.36 at 26 degrees (TS pairs), 0.13 at 30 degrees (deletion pairs), and 0.53 on the 2021 gene pairs. The ceiling is the square root: 0.41, 0.60, 0.36 and 0.73. So the deletion pairs at 30 degrees, which are 78\% of the training rows, are the noisiest. The ceiling is rough: two strain pairs of one gene pair can differ biologically.}
+\end{frame}
+
+\begin{frame}{All 14 conditions are \rouge{reproducible} enough to compare models}
+  \source{Aim 1 — Noise ceiling, §8.2 and §8.5}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.56\textwidth}
+      \begin{itemize}
+        \item \deps{} is the difference of two noisy scores. The ceiling comes from the two released replicates, checked by four other routes.
+        \item The lowest conditions are Concanamycin A (0.278) and Geldanamycin (0.285).
+        \item Gate A: the threshold, 0.20, comes from a power simulation. At 0.20 a gain of 0.10 of the ceiling is detected in at least 83\,\% of runs.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \bignum{0.28–0.71}{ceiling \(\sqrt{R}\) of the two-replicate average, across the 14 conditions}
+      \vspace{3mm}{\color{rulecolor}\rule{\linewidth}{0.3pt}}\vspace{2mm}
+      \bignum[rouge]{14 / 14}{conditions pass Gate A (threshold 0.20)}
+    \end{column}
+  \end{columns}
+  \note{For the rewiring target itself (change in interaction score), the ceiling comes from route 1: the correlation between the two released replicates, corrected for the best-two-of-three selection and passed through the Spearman-Brown formula for an average of two. Four other routes cross-check it. Replicate correlations of the raw change range from 0.06 to 0.35. The Gate A threshold of 0.20 was set by simulation before any model was fitted: it is the lowest ceiling at which a condition-level bootstrap detects a 0.10 gain in at least 80 percent of simulated experiments. All 14 conditions pass. The simulation is not a statement about biology, only about power.}
+\end{frame}
+
+% ===========================================================================
+\chapitre{Setup}{Hide what the model must predict.}
+% ===========================================================================
+
+\begin{frame}{We hide \rouge{genes}, not only pairs}
+  \source{Rows and columns are genes; held-out genes form full rows and columns}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.34\textwidth}
+      \begin{tikzpicture}[x=0.9mm, y=-0.9mm]
+        \fill[raised] (0,0) rectangle (44,44);
+        \foreach \i in {6.6, 8.8, 24.2, 35.2} {
+          \fill[rouge, opacity=0.55] (0,\i) rectangle (44,\i+2.2);
+          \fill[rouge, opacity=0.55] (\i,0) rectangle (\i+2.2,44);
+        }
+        \draw[rulecolor, line width=0.3pt] (0,0) rectangle (44,44);
+      \end{tikzpicture}\par\vspace{2mm}
+      {\scriptsize\tikz\fill[raised, draw=rulecolor, line width=0.3pt] (0,0) rectangle (1.6mm,1.6mm);~train pair\quad
+       \tikz\fill[rouge, opacity=0.55] (0,0) rectangle (1.6mm,1.6mm);~test pair}
+    \end{column}
+    \begin{column}{0.62\textwidth}
+      \begin{itemize}
+        \item Genes are dealt into 10 blocks. A pair is a test pair if either gene is in the held-out block.
+        \item A held-out gene has no genetic edges at test time. The model sees only its features and its physical and STRING neighbours.
+        \item Outer fold 0 gives the final score. Tuning is scored on inner folds, where the outer genes are invisible.
+        \item Everything learned from the data is fitted inside the fold.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \note{Why genes and not pairs: a pair split leaves both genes known, so the model can read their interaction neighbours. In the gene split, a held-out gene has no genetic edges, which mirrors predicting a gene the network never measured. Outer fold 0 holds 10 percent of genes (3.04 M test rows). I looked at it several times as a diagnostic, so it was not used to choose settings; all tuning was scored on inner folds (10 inner blocks, 10.6 M training and 2.54 M validation rows). Inner-fold numbers are not directly comparable to outer-fold numbers, because about 30 percent of genes are held out in the inner fold, so held-out genes have fewer known neighbours.}
+\end{frame}
+
+\begin{frame}{Four splits ask four \rouge{different} questions}
+  \source{Gene: median of 10 folds × 5 seeds. Pair: fold 0, 5 seeds. * one run, earlier setting (before grid B)}
+  \begin{tabularx}{\textwidth}{@{} l >{\hsize=0.95\hsize}X >{\hsize=1.05\hsize}X r r @{}}
+    \toprule
+    \thead{Split} & \thead{What is hidden} & \thead{Question} & \thead{DMF r} & \thead{\eps, frac.\ of ceiling} \\
+    \midrule
+    Gene & A block of genes, in both roles & Does it predict a new gene? & 0.946 & 0.29 \\
+    Strain & One strain; its other alleles stay in training & Does it predict a new allele of a known gene? & 0.945\,* & 0.43\,* \\
+    Pair & One gene pair; both genes stay known & Can it impute an unmeasured pair? (the 2021 case) & 0.965 & \rouge{0.50} \\
+    Measurement & One orientation; the other stays in training & Does it memorise the pair? & 0.965\,* & — \\
+    \bottomrule
+  \end{tabularx}
+  \note{The gene split is the strict test and the one used to choose settings and to report generalisation to a new gene. The pair split is the estimate that matters for stage 2: every 2021 pair has both genes in the 2016 map, so only the pair is new. The gap between 0.29 (gene) and 0.50 (pair) is the cost of never having seen a gene's interactions. The strain and measurement rows are single runs at the earlier, pre-grid-B setting; read them as context. The measurement split keeps the pair's other orientation in training and checks whether the model memorises it: it does not (0.64 against 0.65 for a model that never saw the pair).}
+\end{frame}
+
+\begin{frame}{Two splits test the \rouge{rewiring} claim in 2021}
+  \source{Aim 1 — Design, §5}
+  \small
+  \begin{tabularx}{\textwidth}{@{} l >{\hsize=1.05\hsize}X >{\hsize=1.05\hsize}X >{\hsize=0.9\hsize}X @{}}
+    \toprule
+    \thead{Split} & \thead{What is hidden} & \thead{Question} & \thead{Folds} \\
+    \midrule
+    E3 & One whole condition at a time & A new condition: the main result & 14 conditions \\
+    E4a & A block of array genes; all 26 queries stay in training & A new array gene, known query & 10 blocks of 1,183 genes \\
+    E3-k & As E3, but k\,\% of that condition’s double mutants are given & How many double mutants does a new condition need? & k = 1, 5, 10\,\% \\
+    \bottomrule
+  \end{tabularx}\par
+  \vspace{2.5mm}
+  Also run: E4q (a new query, 26 folds), E5 (the 2010 map of another lab) and E6 (a genome-scale Benomyl screen). Uncertainty comes from a bootstrap over conditions (E3) or array blocks (E4a).
+  \note{These are the splits for the 2021 data, used when M1 to M4 are compared. E3 hides a whole condition and is the honest test of the main question, but it has an effective sample size of 14, not 30,000, so the interval that decides a claim is a cluster bootstrap over conditions. E4a hides blocks of array genes; the 26 query genes that also sit on the array always stay in training, so E4a tests 1,183 of the 1,208 array genes. The data are a rectangle of 26 query strains by about 1,200 array strains, and the queries are hubs, so results for a new query apply to hub queries only. Anything fitted (scaling, PCA, filling in) is fitted inside the fold.}
+\end{frame}
+
+\begin{frame}{A \rouge{ladder} of models, each adding one ingredient}
+  \source{Aim 1 — Design, §4}
+  \small
+  \rung{M0}{Predicts no change for every pair. The baseline.}\rungsep
+  \rung{M1}{Adds the change in single-mutant fitness in the new condition.}\rungsep
+  \rung{M2}{Adds simple pair features, such as whether both genes are in the same complex.}\rungsep
+  \rung{M3}{A graph model that also uses the pair’s position in the interaction network.}\rungsep
+  \rung[{\color{rouge}\labeltext{Stage 1 — this talk}}]{M4}{Two-stage transfer: a GATv2 learns f(ab) in 2016, then takes the new condition’s single-mutant fitness.}
+  \note{The ladder has one hypothesis per rung. H1 (M1): much rewiring follows the change in single-mutant fitness. H2 (M2): the rest lies between functional modules and simple pair features predict it. H3 (M3): the network around a pair adds information beyond M2. H4 (M4): a model of double-mutant fitness learned in the reference condition, fed with a new condition's single-mutant fitness, predicts rewiring. Each rung has a pre-written gate: if M1 reaches 80 percent of the ceiling, no further models; M3 and M4 must beat the strongest simpler model by 0.10 of the ceiling and pass their controls. M4 was added on 2026-10-22, after M3 failed Gate C.}
+\end{frame}
+
+\begin{frame}{How a gene pair becomes a \rouge{fitness} prediction}
+  \source{Left of the latent sum: gene identity. Right of it: fitness level.}
+  \centering
+  \begin{tikzpicture}[
+      stage/.style={abdc box, minimum height=19mm, text width=21mm, anchor=north west},
+      lab/.style={font=\abdcdisplay\small, text=ink}]
+    \foreach \x/\t/\d [count=\i] in {
+        0/Inputs/{Node features and four edge types},
+        1/GATv2/{2 layers, 4 heads, width 128 → \(h_a\), \(h_b\)},
+        2/Pair head/{MLP on (\(h_a+h_b\), \(h_a\cdot h_b\)) → \rouge{z(ab)}},
+        3/Latent sum/{g(\(f_a\)) + g(\(f_b\)) + z(ab)},
+        4/Monotone h/{→ predicted f(ab), then \eps}} {
+      \node[stage] (s\i) at (\x*28.5mm, 0) {{\abdcdisplay\small \t}\\[1mm]\d};
+    }
+    \foreach \a/\b in {1/2, 2/3, 3/4, 4/5}
+      \draw[flow] ([xshift=0.6mm]s\a.east) -- ([xshift=-0.6mm]s\b.west);
+  \end{tikzpicture}
+  \vspace{4mm}
+  \raggedright
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.54\textwidth}
+      \begin{codepanel}[fontupper=\ttfamily\fontsize{7.8}{12}\selectfont]
+        f\_pred(ab) = h( g(f\_a) + g(f\_b) + z(ab) )\\
+        \codecomment{g = h\textsuperscript{−1}}
+      \end{codepanel}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \small
+      h: one monotone curve (512 knots), starting as exp. With z = 0 the model is f(ab) = \(f_a\cdot f_b\).\par
+      z(ab): one number per pair from the graph network; its last layer starts at 0.
+    \end{column}
+  \end{columns}
+  \note{Read it left to right. Node features and edges go into a two-layer GATv2 with four attention heads, which gives an embedding for each of the two strains. A pair head, an MLP on the sum and the product of the two embeddings, outputs one number z(ab): the pair-specific interaction. The latent sum adds z to g of each single-mutant fitness, where g is the inverse of the monotone curve h. h maps the latent value back to fitness. With h = exp and z = 0 the model is exactly the multiplicative f\_a times f\_b, so it predicts no interaction. Bending h captures global epistasis, for example saturation near zero fitness. In stage 2, f\_a and f\_b are replaced by a new condition's values and z stays fixed. h is one curve per pair type (any TS strain, any DAmP strain, deletion), each with its own g, an identifiability fix adopted on 2026-10-24.}
+\end{frame}
+
+\begin{frame}{Nodes are strains; \rouge{edges} are genetic and physical links}
+  \source{Aim 1 — Transfer model, §3.2; interaction classes are never model categories}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.31\textwidth}\bignum{9,857}{nodes: strains of 5,873 genes}\end{column}
+    \begin{column}{0.31\textwidth}\bignum{2.83 M}{directed edges}\end{column}
+    \begin{column}{0.31\textwidth}\bignum{13}{continuous edge attributes}\end{column}
+  \end{columns}
+  \vspace{2mm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \small
+      \begin{tabularx}{\linewidth}{@{} >{\hsize=0.85\hsize}X >{\hsize=1.15\hsize}X @{}}
+        \toprule
+        \thead{Node feature} & \thead{What it says} \\
+        \midrule
+        SMF at T* and its SD & how sick the single mutant is \\
+        Allele type & deletion, TS, DAmP or suppressor \\
+        GO slim (process) & process membership \\
+        In a complex & yes or no \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{tikzpicture}
+        \pgfmathsetmacro{\W}{0.46*\textwidth/1cm/2.83}
+        \fill[bleu] (0,0) rectangle ++(1.22*\W, 0.36);
+        \fill[abdc-data4] (1.22*\W,0) rectangle ++(1.61*\W, 0.36);
+      \end{tikzpicture}\par\vspace{2mm}
+      {\small\swatch{bleu}~Genetic, 1.22\,M: top 128 per node by |\eps| / SD\par\vspace{1mm}
+       \swatch{abdc-data4}~Physical, complex, STRING ≥ 0.70: 1.61\,M\par}
+    \end{column}
+  \end{columns}
+  \note{Nodes are strains, not genes: a gene can have several strains (deletion, TS or DAmP alleles). Node features: single-mutant fitness at the temperature of the row and its standard deviation (standardised; missing values get the type median plus a flag), allele type, GO slim process, complex membership. Optional embedding principal components (Evo 2, ESM-2, ProtGPT3) were tested and added nothing, so the final model uses none. Edges: genetic edges keep the top 128 per node, ranked by absolute epsilon over its standard deviation, with epsilon, z-score, SD, share of 30 degree rows and allele types as attributes; physical edges from BioGRID, complex edges, and STRING at 0.70 or above carry a source one-hot and the STRING score. All edge values are continuous: interaction classes (negative, positive) are never categories of the model. A held-out gene has no genetic edges at test time, only the physical and STRING ones.}
+\end{frame}
+
+\begin{frame}{Training keeps the \rouge{answer} out of the input}
+  \source{Aim 1 — Transfer model, §3 and §3.5; settings in dmf\_settings.json}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.56\textwidth}
+      \begin{itemize}
+        \item Loss: Gaussian negative log-likelihood of the measured DMF, with variance SD² + \(\tau^2\) (\(\tau\) learned). Precise rows weigh more.
+        \item Each step removes the batch’s own pairs from the genetic edges, so a pair’s \eps{} is never an input when that pair is the target.
+        \item Settings were chosen on an inner fold, 5 seeds per cell, then frozen.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \begin{codepanel}[fontupper=\ttfamily\fontsize{8}{12.5}\selectfont]
+        \codecomment{frozen settings}\\
+        GATv2: 2 layers, 4 heads\\
+        width 128, dropout 0.1\\
+        genetic edges k = 128\\
+        RAdam, lr 3e-3, 120 epochs\\
+        h: 512 knots, one per pair type\\
+        module-pair \eps{} features: \bleu{on}\\
+        \(\tau\) per screen class: \bleu{off}
+      \end{codepanel}
+    \end{column}
+  \end{columns}
+  \note{The loss is a Gaussian negative log-likelihood of the measured double-mutant fitness, with variance SD squared plus tau squared, tau learned, so rows with a precise measurement weigh more. To avoid peeking, each step removes the batch's own pairs from the genetic edges. Hyperparameters: the planned grid would have taken about a week per seed, so the PI fixed everything the improvement study had settled (k = 128 genetic edges, 2 layers because 3 is worse, width 128 because 256 was only marginally better at twice the cost, RAdam at 3e-3 for 120 epochs because it was still improving at 100) and left two switches to choose on one inner fold, 5 seeds each: module-pair epsilon features (chosen on) and tau per screen class with a screen offset (chosen off). The gaps between the four cells were smaller than the seed range inside a cell, so that choice is weakly supported. Optimiser: RAdam with decoupled weight decay 1e-4, batches of 262,144 rows, about 62 minutes for a 120-epoch run.}
+\end{frame}
+
+\begin{frame}{Three variants isolate what the \rouge{graph} adds}
+  \source{Aim 1 — Transfer model, §3.3}
+  \begin{tabularx}{\textwidth}{@{} l >{\hsize=1.2\hsize}X l >{\hsize=0.8\hsize}X @{}}
+    \toprule
+    \thead{Variant} & \thead{Pair term z(ab)} & \thead{Curve h} & \thead{What it tests} \\
+    \midrule
+    \texttt{gatv2} & graph network & learned & the full model \\
+    \texttt{no\_graph} & MLP on the two strains’ own features & learned & does reading neighbours help? \\
+    \texttt{z\_zero} & zero & learned & global epistasis only, no pair term \\
+    \texttt{multiplicative} & zero & exp & \(f_a\cdot f_b\); predicts \eps{} = 0 everywhere \\
+    \bottomrule
+  \end{tabularx}\par
+  \vspace{2.5mm}
+  Same code, parts switched off. All variants are scored on the same held-out rows.
+  \note{These are the comparison variants, the same code with parts switched off. no\_graph replaces the graph network with an MLP on the two strains' own features, so it tests whether reading neighbours helps. z\_zero removes the pair term and keeps the learned curve h, so it measures global epistasis alone. multiplicative is f\_a times f\_b and predicts epsilon equal to zero everywhere, so it scores exactly zero on epsilon. The 2021 stage also has its own controls (shuffled condition, z = 0, gene identity, and three that need stage-1 refits and were set aside on 2026-11-03: no\_graph, shuffle\_edges, rewire\_degree).}
+\end{frame}
+
+\begin{frame}{One yardstick: the \rouge{fraction} of the gene-pair signal}
+  \source{Aim 1 — Log Phase 3 – M4; Transfer model, strategy-1 test}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \begin{codepanel}[fontupper=\fontsize{11}{15}\selectfont]
+        \[ \mathrm{frac}(X) = \frac{r(X, T)}{\sqrt{r(M, T)}} \]
+      \end{codepanel}
+      \vspace{2mm}
+      \begin{tabular}{@{} >{\abdcmonomedium\large}l p{0.8\linewidth} @{}}
+        T & A as query × B as array: the target \\
+        M & B as query × A as array: the other measurement \\
+        X & The model’s prediction for the pair \\
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}
+        \item \(\sqrt{r(M,T)}\) is the best correlation any predictor can reach against T, because T carries its own noise.
+        \item frac runs from 0 (no signal) to 1 (all the shared signal). Above 1 means a leak.
+        \item It puts 26\degC{} and 30\degC, and noisy and clean subsets, on one scale.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \note{T and M are two independent measurements of the same gene pair: the two orientations. sqrt(r(M, T)) is the best correlation any predictor can reach against T. So frac is 0 for no signal and 1 for all the shared signal, and the scale lets 26 and 30 degrees, or noisy and clean subsets, be compared directly. This is the normalised score the PI asked for: raw Pearson mixes model quality with each subset's noise level. Flag groups where the ceiling is too small to estimate. Every score used for a decision is the median over an odd number of seeds, at least 3 and preferably 5, with the range beside it.}
+\end{frame}
+
+\begin{frame}{Which metric answers which \rouge{question}}
+  \source{Aim 1 — Design, §7; Log Phase 3 – M4, N25}
+  \small
+  \begin{tabularx}{\textwidth}{@{} >{\hsize=0.85\hsize}X >{\hsize=1.1\hsize}X >{\hsize=1.05\hsize}X @{}}
+    \toprule
+    \thead{Metric} & \thead{What it is} & \thead{How to read it} \\
+    \midrule
+    DMF Pearson & Predicted vs measured f(ab) & 0.93–0.95 for every variant: says little about \eps \\
+    \eps, fraction of ceiling & \eps{} Pearson ÷ \(\sqrt{r(M,T)}\), per group & The score that separates the models \\
+    AUPRC, gained and lost & Ranks significant interactions; chance = prevalence & Negatives ≈ 3× chance, positives ≈ 1.6× \\
+    \deps{} Spearman, fraction of ceiling & 2021: predicted vs measured change, per condition & Decides Gates B to D \\
+    \bottomrule
+  \end{tabularx}\par
+  \vspace{2.5mm}
+  Decisions use the median over 5 seeds (two seeds of one setting differ by 0.035 over all rows) and a bootstrap over conditions, array blocks or gene blocks.
+  \note{DMF Pearson is about 0.94 even for the purely multiplicative model, because f(ab) is mostly f\_a times f\_b, so it says almost nothing about interactions. The fraction of ceiling on epsilon is what separates the models. AUPRC uses significant pairs (absolute epsilon above 0.08 and p below 0.05, Costanzo's intermediate cut-off) and is reported with the class prevalence, which is what random ranking scores; for the best inner-fold run, negative interactions are found at about 3 times chance and positive ones at 1.6 times. For 2021 the main target is the change, delta epsilon, scored by Spearman as a fraction of each condition's ceiling; M0 has no correlation, so it is compared through error measures. The unit of the bootstrap is the condition on E3, the array block on E4a.}
+\end{frame}
+
+% ===========================================================================
+\chapitre{Results}{DMF is mostly the single mutants.}
+% ===========================================================================
+
+\begin{frame}{Stage 1 predicts DMF at r = \rouge{0.95} for unseen genes}
+  \source{Aim 1 — Log Phase 3 – M4, N25 part 24}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.46\textwidth}\bignum[rouge]{0.946}{gene split: median of 10 outer folds × 5 seeds (range 0.934–0.956)}\end{column}
+    \begin{column}{0.46\textwidth}\bignum{0.965}{pair split: fold 0, 5 seeds (range 0.964–0.965)}\end{column}
+  \end{columns}
+  \vspace{4mm}
+  \begin{tabularx}{\textwidth}{@{} X r r r r @{}}
+    \toprule
+    \thead{DMF Pearson r} & \thead{All rows} & \thead{26\degC} & \thead{30\degC} & \thead{Significant} \\
+    \midrule
+    Gene split & 0.946 & 0.859 & 0.967 & 0.749 \\
+    Pair split & 0.965 & 0.939 & 0.969 & 0.803 \\
+    \bottomrule
+  \end{tabularx}\par
+  \vspace{2mm}
+  {\scriptsize\muted{Held-out rows. Spearman \(\rho\), all rows: 0.932 (gene split), 0.950 (pair split). Significant: rows with a significant measured interaction.}}
+  \note{Stage 1 as a plain double-mutant-fitness predictor. Gene split: the frozen setting trained on all 10 outer folds with 5 seeds each (50 runs), median 0.946, range over runs 0.934 to 0.956. Pair split, where both genes are known: 0.965. The harder groups are 26 degrees (TS pairs: 0.859 for unseen genes, 0.939 for unseen pairs) and significant interactions (0.749 and 0.803). Deletion pairs at 30 degrees are at 0.967 and 0.969 and do not change between the splits. Do not stop at this slide: the next one shows how much of this comes from the single mutants alone.}
+\end{frame}
+
+\begin{frame}{Without any pair term the model \rouge{already} reaches r = 0.93}
+  \source{Gene split, inner fold 0, one seed, earlier setting (before grid B); the frozen setting differs by ≤ 0.003 in DMF r}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.6\textwidth}
+      \begin{tabularx}{\linewidth}{@{} X r r r @{}}
+        \toprule
+        \thead{DMF Pearson r} & \thead{z\_zero} & \thead{GATv2} & \thead{Difference} \\
+        \midrule
+        All rows & 0.929 & 0.941 & +0.012 \\
+        26\degC{} (TS pairs) & 0.769 & 0.827 & \rouge{+0.058} \\
+        30\degC{} (deletion pairs) & 0.969 & 0.969 & 0.000 \\
+        Significant pairs & 0.689 & 0.726 & +0.037 \\
+        \eps, fraction of ceiling & ≈ 0 & 0.28 & +0.28 \\
+        \bottomrule
+      \end{tabularx}\par
+      \vspace{2mm}
+      DMF ≈ \(f_a\cdot f_b\) + \eps, and \eps{} is a small part of DMF’s variance. The graph helps where interactions live.
+    \end{column}
+    \begin{column}{0.34\textwidth}
+      \bignum[rouge]{+0.058}{DMF r at 26\degC{} (TS pairs) for unseen genes}
+    \end{column}
+  \end{columns}
+  \note{z\_zero keeps the learned curve h and the single-mutant fitness but has no pair term, so it is global epistasis alone. It already reaches a DMF Pearson of 0.929, against 0.941 for the GNN. The reason is that DMF is mostly f\_a times f\_b and the interaction epsilon is a small part of its variance. At 30 degrees (deletion pairs) the pair term adds nothing to DMF r. The graph shows up at 26 degrees (TS pairs, plus 0.058) and on significant interactions (plus 0.037), and above all on epsilon itself: 0.28 of the ceiling for the GNN against about 0 for z\_zero. This is why the fraction of ceiling on epsilon, not DMF r, is the measure that separates the models. Caveat: one seed at the earlier setting.}
+\end{frame}
+
+\begin{frame}{On interactions, the graph reaches \rouge{0.29} of the ceiling for new genes}
+  \source{Each score: median over 5 seeds. The 0.61 combines the 5-seed median prediction (0.51) with the 2016 measurement.}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.64\textwidth}
+      {\scriptsize\muted{\eps, fraction of the gene-pair signal (0 to 1)}}\par\vspace{2mm}
+      \parbox[c]{36mm}{\raggedright z = 0, no pair term}\databar[3.2mm]{0.4mm}{abdc-data4}~{\small\muted{≈ 0}}\par\vspace{2.6mm}
+      \ebar{GNN, gene split (new gene)}{0.29}{rouge}{rouge}
+      \ebar{GNN, pair split (new pair)}{0.50}{bleu}{bleu}
+      \ebar{Pair split + the pair’s own 2016 measurement}{0.61}{abdc-seq3}{bleu}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \bignum{0.404}{gene split at 26\degC{} (TS pairs)}
+      \vspace{2mm}
+      \bignum{0.198}{gene split at 30\degC{} (deletion pairs)}
+      \vspace{2mm}
+      {\scriptsize\muted{Range over the 10 folds: 0.257–0.366.}}
+    \end{column}
+  \end{columns}
+  \note{This is the number that separates the models. Gene split, 10 outer folds with 5 seeds each: 0.292 of the gene-pair signal over all rows, 0.404 at 26 degrees and 0.198 at 30 degrees; folds range from 0.257 to 0.366. The pair split, which is the situation of every 2021 pair, scores 0.50 (range 0.49 to 0.51 over seeds). Adding the pair's own 2016 measurement raises it to 0.61, because the measurement and the model have different sources of error: the combination beats either alone (the measurement alone gives 0.41). On the 2021 gene pairs the combination reaches 0.78 (95 percent interval 0.60 to 0.90). Remember that the ceiling is rough, and that a part of the model's signal at the pair level is structure tied to the query's screen, which may not carry to a 2021 measurement. The conservative numbers are the ones shown.}
+\end{frame}
+
+\intertitle[The question of stage 2. Stage 1 is a good predictor of the reference condition. Does it predict how interactions change when the single-mutant fitness changes? Two tests: stage 1b inside the 2016 data (26 to 30 degrees), then the 2021 conditions.]{Does it\\ \rouge{transfer?}}
+
+\begin{frame}{Transfer across temperature is real but \rouge{small}}
+  \source{12,883 units (query gene, TS array strain); median prediction of 5 seeds; 95\,\% gene-block bootstrap}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.3\textwidth}
+      \bignum{0.210}{\textbf{\color{ink}First rule: pass}}
+      \vspace{1mm}
+      {\small Spearman of the predicted vs measured change, 26 → 30\degC: GNN 0.210, z = 0 −0.002.\par}
+    \end{column}
+    \begin{column}{0.3\textwidth}
+      \bignum[bleu]{0.234}{\textbf{\color{ink}Regression to the mean}}
+      \vspace{1mm}
+      {\small A control that knows nothing of 30\degC{} scores higher. The target contains −\eps{} at 26\degC, so moving against the model’s own 26\degC{} score correlates with it.\par}
+    \end{column}
+    \begin{column}{0.3\textwidth}
+      \bignum[rouge]{0.058}{\textbf{\color{ink}Amended test: pass, narrowly}}
+      \vspace{1mm}
+      {\small Temperature-only part, partial Spearman given the 26\degC{} prediction: 0.058 (0.007–0.104). GNN − z = 0: 0.081 (0.022–0.136).\par}
+    \end{column}
+  \end{columns}
+  \vfill
+  {\scriptsize\muted{The amended rule is post hoc and disclosed. Deletion pairs (about 46\,\% of the 2021 pairs) have no transfer test inside 2016.}}
+  \vspace{2mm}
+  \note{Stage 1b asks, inside 2016 itself, whether the frozen model predicts how interactions change between 26 and 30 degrees. Units: 12,883 pairs (query gene, TS array strain) measured on the TS array at both temperatures. The rule as first written passed (GNN 0.210 against 0.002 negative for z = 0), but a decomposition showed the pass came from regression to the mean: the target is the difference of epsilon at 30 and at 26, so noise in the 26 degree measurement enters with a minus sign, and the model was trained on those 26 degree rows. A control, minus the model's own 26 degree prediction, scores 0.234. On 2026-10-30 the PI amended the test to remove this effect: the temperature-only change in predicted epsilon (only the TS array strain's fitness moved to its 30 degree value, which is the mechanism stage 2 relies on) must keep a partial Spearman above 0 given the model's own 26 degree prediction. It passes narrowly: 0.058, interval 0.007 to 0.104, and GNN minus z = 0 is 0.081 (0.022 to 0.136). The rule was written into the analysis rules before the interval was computed, but the point estimate had been seen. Effect size: under 1 percent of the rank variance. Deletion and DAmP strains have the same single-mutant fitness at both temperatures in 2016, so the 46 percent of 2021 pairs that are deletion by deletion cannot be tested here.}
+\end{frame}
+
+\begin{frame}{In 2021, M4 matches M1 on new conditions and \rouge{trails} M2 on new genes}
+  \source{Aim 1 — Log Phase 3 – M4, N25 part 23 (2026-11-02); +own: refitted with each pair’s own 2016 \eps}
+  \small
+  {\scriptsize\muted{Spearman of the change in \eps, fraction of the ceiling, mean over conditions}}\par\vspace{1mm}
+  \begin{tabularx}{\textwidth}{@{} X r r r r r r r @{}}
+    \toprule
+    \thead{Split} & \thead{M1 pooled} & \thead{M2} & \thead{M3} & \thead{M4} & \thead{M4 zero-shot} & \thead{M1+own} & \thead{M2+own} \\
+    \midrule
+    E3  & 0.228 & 0.190 & 0.181 & \textbf{0.242} & 0.039 & 0.229 & 0.193 \\
+    E4a & 0.223 & 0.323 & 0.251 & 0.239 & 0.037 & 0.224 & \textbf{0.332} \\
+    \bottomrule
+  \end{tabularx}\par
+  \vspace{2.5mm}
+  \begin{itemize}
+    \item Gate D \rouge{fails} on both splits: M4 − M1+own +0.013 (−0.002, 0.026) on E3; M4 − M2+own −0.093 (−0.107, −0.079) on E4a. The margin is 0.10.
+    \item M4’s change carries no more than its shuffled-condition and z = 0 controls (about −0.005): the score comes from the calibration, not from the 2016 pair term.
+  \end{itemize}
+  \note{This is the one-time stage-2 read of the 2021 condition scores. M4 calibrated is the M4 prediction with the fitted slope on its predicted change and the reference epsilon; zero-shot is the transfer formula alone, which scores 0.04. M1+own and M2+own are the comparators refitted with each pair's own 2016 epsilon as an extra input, so the 2016 measurement is not credited to the graph; they gain almost nothing from it (M1+own 0.229 against 0.228 on E3; M2+own 0.332 against 0.323 on E4a). Gate D asks M4 to beat the strongest model below it by 0.10 of the ceiling and pass its controls: it fails on E3 (+0.013, interval from -0.002 to 0.026) and on E4a (-0.093). Controls: M4 minus shuffle\_condition is -0.005 on E3 and -0.003 on E4a; M4 minus z\_zero about -0.005; M4 minus gene\_identity is positive (+0.17 to +0.18), so M4 is not just gene identity. Three controls that need stage-1 refits (no\_graph, shuffle\_edges, rewire\_degree) were not run, by PI decision on 2026-11-03; the verdict does not depend on them because the margin rule already fails.}
+\end{frame}
+
+\begin{frame}{What the first results \rouge{say}}
+  \source{Aim 1 — Rewire, status of 2026-11-03}
+  \begin{enumerate}
+    \item DMF is mostly the single mutants: r = 0.929 with no pair term, 0.946 for unseen genes.
+    \item The graph adds where interactions live: 0.29 of the ceiling on \eps{} for new genes, against about 0 without it.
+    \item Transfer is small: partial Spearman 0.058 inside 2016. M4 fails Gate D in 2021.
+  \end{enumerate}
+  \vspace{2mm}
+  \begin{takehome}
+    {\labeltext{Take-home}}\par\vspace{1mm}
+    Stage 1 predicts DMF well, but M4 does not beat the simpler models by the 0.10 margin in 2021. M2 stays the result.
+  \end{takehome}
+  \note{Three claims and one decision. First, as a DMF predictor stage 1 is good, but most of that comes from the single mutants: without any pair term it already reaches 0.929. Second, the graph earns its place on interactions: 0.29 of the gene-pair signal for unseen genes, 0.50 for unseen pairs, and about 0 for the model without a pair term. Third, the transfer to a new condition is small inside 2016 and does not survive the 2021 test: M4 trails M2 by 0.093 on E4a and is level with M1 on E3. The decision: M2 is the result and Phase 4 (external test, biology, predictions) starts from M2.}
+\end{frame}
+
+\begin{frame}{Questions for \rouge{discussion}}
+  \source{Aim 1 — Log Phase 3 – M4; Gene embeddings}
+  \begin{enumerate}
+    \item Deletion pairs (46\,\% of the 2021 pairs) have the same single-mutant fitness at 26\degC{} and 30\degC{} in 2016. Is there another way to test their part of the curve h?
+    \item The stage-1b rule was amended after the first result was seen. Is the amended test the right control for regression to the mean?
+    \item Three controls that need GPU refits were set aside: \texttt{no\_graph}, \texttt{shuffle\_edges}, \texttt{rewire\_degree}. Worth running if M4 is revisited?
+    \item Gene embeddings (Evo 2, ESM-2, ProtGPT3) added nothing to stage 1 or to M2. Which gene-level input could?
+  \end{enumerate}
+  \note{Open points to put to the group. 1: in 2016, deletion and DAmP strains have the same single-mutant fitness at 26 and 30 degrees, so the deletion head of h, which carries about 46 percent of the 2021 pairs, was never seen to change with temperature. 2: the stage-1b rule was amended on 2026-10-30 after the first result; the amended rule was written before its interval was computed, and the point estimate had already been seen. 3: the three controls that need stage-1 refits (20 hours to 5 days of GPU) were set aside by the PI on 2026-11-03. 4: embeddings changed the stage-1 score by less than one seed, and no embedding arm helped M2 on E4a.}
+\end{frame}
+
+\finframe[Thank you. Questions and discussion.]
+
+\end{document}

@@ -1,0 +1,50 @@
+# abdc.mplstyle — matplotlib style matching the "À bout de calcul" Beamer theme
+# Usage:  import matplotlib.pyplot as plt; plt.style.use("theme/abdc.mplstyle")
+# Save:   fig.savefig("figures/x.pdf", transparent=True)   then \includegraphics
+# Fonts:  install IBM Plex Sans (fonts/ in this repo) so matplotlib can find it.
+
+font.family        : sans-serif
+font.sans-serif    : IBM Plex Sans, Helvetica Neue, Arial, DejaVu Sans
+font.size          : 8
+mathtext.fontset   : cm
+
+text.color         : 111111
+axes.labelcolor    : 55524C
+axes.edgecolor     : C9C3B5
+axes.linewidth     : 0.6
+axes.facecolor     : none
+axes.spines.top    : False
+axes.spines.right  : False
+axes.grid          : False
+axes.titlesize     : 9
+axes.titleweight   : semibold
+axes.titlelocation : left
+axes.labelsize     : 7.5
+axes.prop_cycle    : cycler('color', ['1E3A8A', 'D0202E', 'A87400', '6E6A62'])
+
+xtick.color        : C9C3B5
+ytick.color        : C9C3B5
+xtick.labelcolor   : 55524C
+ytick.labelcolor   : 55524C
+xtick.labelsize    : 7
+ytick.labelsize    : 7
+xtick.major.width  : 0.6
+ytick.major.width  : 0.6
+xtick.direction    : out
+ytick.direction    : out
+
+lines.linewidth    : 1.4
+lines.markersize   : 3.5
+patch.linewidth    : 0
+
+legend.frameon     : False
+legend.fontsize    : 6.5
+
+image.cmap         : Blues
+
+figure.facecolor   : none
+figure.figsize     : 3.4, 2.2
+figure.dpi         : 150
+savefig.transparent: True
+savefig.bbox       : tight
+pdf.fonttype       : 42

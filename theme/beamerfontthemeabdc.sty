@@ -1,0 +1,103 @@
+% beamerfontthemeabdc.sty — typography of "À bout de calcul"
+% Needs LuaLaTeX (preferred) or XeLaTeX.
+%   display  Jost            titles, intertitles, kickers, chapter numbers
+%   sans     IBM Plex Sans   everything you read
+%   mono     IBM Plex Mono   code, parameters, headline metrics
+% Fonts are found by file name: in ./fonts of the repository (see .latexmkrc),
+% next to the .tex file (Overleaf), or installed on the system.
+% Missing Jost falls back to TeX Gyre Adventor (a free Futura-like face in
+% TeX Live); missing Plex falls back to TeX Gyre Heros / Latin Modern Mono.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{beamerfontthemeabdc}[2026/11/26 v1.0 A bout de calcul font theme]
+
+\usefonttheme{professionalfonts}
+\RequirePackage{iftex}
+\ifTUTeX\else
+  \PackageError{beamerfontthemeabdc}{This theme needs LuaLaTeX or XeLaTeX}%
+    {Compile with lualatex (latexmk -lualatex) or xelatex.}
+\fi
+\RequirePackage{fontspec}
+\RequirePackage{unicode-math}
+
+% ---------------------------------------------------------------- sans ----
+\IfFontExistsTF{IBMPlexSans-Regular.otf}{%
+  \setsansfont{IBMPlexSans}[
+    Extension      = .otf,
+    UprightFont    = *-Regular,
+    ItalicFont     = *-Italic,
+    BoldFont       = *-SemiBold,
+    BoldItalicFont = *-SemiBoldItalic,
+    FontFace       = {sb}{n}{*-SemiBold},
+    FontFace       = {sb}{it}{*-SemiBoldItalic},
+    Numbers        = Lining]%
+  \def\abdc@sansfound{IBM Plex Sans}%
+}{%
+  \setsansfont{texgyreheros}[
+    Extension = .otf, UprightFont = *-regular, ItalicFont = *-italic,
+    BoldFont = *-bold, BoldItalicFont = *-bolditalic]%
+  \def\abdc@sansfound{TeX Gyre Heros (fallback)}%
+}
+\renewcommand{\familydefault}{\sfdefault}
+
+% ---------------------------------------------------------------- mono ----
+\IfFontExistsTF{IBMPlexMono-Regular.otf}{%
+  \setmonofont{IBMPlexMono}[
+    Extension   = .otf,
+    UprightFont = *-Regular,
+    ItalicFont  = *-Italic,
+    BoldFont    = *-Medium]%
+  \newfontfamily\abdcmonomedium{IBMPlexMono}[Extension=.otf, UprightFont=*-Medium]%
+  \def\abdc@monofound{IBM Plex Mono}%
+}{%
+  \setmonofont{lmmono10-regular.otf}%
+  \newfontfamily\abdcmonomedium{lmmonolt10-bold.otf}%
+  \def\abdc@monofound{Latin Modern Mono (fallback)}%
+}
+\newcommand{\abdcmono}{\ttfamily}
+
+% ------------------------------------------------------------- display ----
+% Three weights: semibold (kickers), bold (titles), extrabold (intertitles).
+\newcommand{\abdc@display@files}[2]{% #1 = basename, #2 = extension
+  \newfontfamily\abdcdisplaysemi{#1}[Extension=#2, UprightFont=*-SemiBold]%
+  \newfontfamily\abdcdisplay{#1}[Extension=#2, UprightFont=*-Bold, BoldFont=*-ExtraBold]%
+  \newfontfamily\abdcdisplayheavy{#1}[Extension=#2, UprightFont=*-ExtraBold]%
+}
+\IfFontExistsTF{Jost-Bold.ttf}{%
+  \abdc@display@files{Jost}{.ttf}\def\abdc@displayfound{Jost}%
+}{\IfFontExistsTF{Jost-Bold.otf}{%
+  \abdc@display@files{Jost}{.otf}\def\abdc@displayfound{Jost}%
+}{%
+  \newfontfamily\abdcdisplaysemi{texgyreadventor}[Extension=.otf, UprightFont=*-bold]%
+  \newfontfamily\abdcdisplay{texgyreadventor}[Extension=.otf, UprightFont=*-bold]%
+  \newfontfamily\abdcdisplayheavy{texgyreadventor}[Extension=.otf, UprightFont=*-bold]%
+  \def\abdc@displayfound{TeX Gyre Adventor (fallback for Jost: run scripts/get-fonts)}%
+}}
+
+% ---------------------------------------------------------------- math ----
+% Equations in Latin Modern (Computer Modern), as the design system asks.
+% Numbers outside equations (tick labels, tables) stay in Plex: see abdc-plots.
+% Plex Mono has no Greek: write Greek in code panels as math, \(\alpha\).
+\setmathfont{latinmodern-math.otf}
+
+\AtEndDocument{\typeout{^^J[abdc] display: \abdc@displayfound; sans: \abdc@sansfound; mono: \abdc@monofound^^J}}
+
+% ------------------------------------------------------- beamer fonts ----
+% Sizes are for the 16:9 canvas (160 x 90 mm) at the class option 10pt.
+\setbeamerfont{frametitle}{family=\abdcdisplay, size=\fontsize{17}{18.5}}
+\setbeamerfont{kicker}{family=\abdcdisplaysemi, size=\fontsize{6.5}{8}}
+\setbeamerfont{title}{family=\abdcdisplay, size=\fontsize{23}{23.5}}
+\setbeamerfont{subtitle}{family=\sffamily, size=\fontsize{10.5}{13.5}}
+\setbeamerfont{author}{size=\fontsize{7}{9}}
+\setbeamerfont{institute}{size=\fontsize{7}{9}}
+\setbeamerfont{date}{size=\fontsize{7}{9}}
+\setbeamerfont{footline}{family=\sffamily, size=\fontsize{6}{7}}
+\setbeamerfont{page number in head/foot}{family=\sffamily, size=\fontsize{6}{7}}
+\setbeamerfont{intertitle}{family=\abdcdisplayheavy, size=\fontsize{40}{37}}
+\setbeamerfont{chapter number}{family=\abdcdisplayheavy, size=\fontsize{72}{62}}
+\setbeamerfont{chapter line}{family=\abdcdisplay, size=\fontsize{17}{18.5}}
+\setbeamerfont{block title}{family=\abdcdisplay, size=\normalsize}
+\setbeamerfont{caption}{size=\scriptsize}
+\setbeamerfont{itemize/enumerate body}{size=\normalsize}
+\setbeamerfont{itemize/enumerate subbody}{size=\small}
+
+\endinput
