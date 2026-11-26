@@ -50,14 +50,7 @@
 \usefonttheme{abdc}
 
 \RequirePackage{abdc-plots}
-\RequirePackage{booktabs}
-\RequirePackage{colortbl}
-\RequirePackage{tabularx}
-\RequirePackage[most]{tcolorbox}
-\RequirePackage[detect-all, group-separator={,}, group-minimum-digits=4,
-                output-decimal-marker={.}, uncertainty-mode=separate,
-                per-mode=symbol]{siunitx}
-\RequirePackage{textcase}
+\RequirePackage{abdc-components}   % accents, boxes, metrics, tables
 
 % ---------------------------------------------------------------- layout ----
 % 8 mm side margins on the 160 mm wide 16:9 canvas (96 px of 1920).
@@ -67,53 +60,6 @@
 \setlength{\parskip}{0.45em}
 \linespread{1.12}
 \setbeamertemplate{navigation symbols}{}
-
-% Tables: hairlines in the rule colour.
-\arrayrulecolor{rulecolor}
-\setlength{\heavyrulewidth}{0.5pt}
-\setlength{\lightrulewidth}{0.3pt}
-\setlength{\cmidrulewidth}{0.3pt}
-\renewcommand{\arraystretch}{1.25}
-\newcommand{\thead}[1]{\textbf{#1}}
-% tabularx X columns are ragged-right (no stretched word spacing).
-\renewcommand{\tabularxcolumn}[1]{>{\raggedright\arraybackslash}p{#1}}
-% Explicit text colour in tables (keeps them visible in the notes build).
-\AtBeginEnvironment{tabularx}{\color{ink}}
-\AtBeginEnvironment{tabular}{\color{ink}}
-
-% -------------------------------------------------------------- accents ----
-% Robust, so \MakeTextUppercase (intertitles, kickers) leaves colour names alone.
-\DeclareRobustCommand{\rouge}[1]{{\color{rouge}#1}}
-\DeclareRobustCommand{\bleu}[1]{{\color{bleu}#1}}
-\DeclareRobustCommand{\muted}[1]{{\color{muted}#1}}
-\DeclareRobustCommand{\highlight}[1]{{\setlength{\fboxsep}{0.8pt}\colorbox{abdc-jaune}{\strut\color{abdc-ink}#1}}}
-\newcommand{\labeltext}[1]{{\abdcdisplaysemi\fontsize{6.5}{8}\selectfont
-  \addfontfeatures{LetterSpace=14}\MakeTextUppercase{#1}}}
-
-% Headline number: \metric[rouge]{0.946}{gene split, median of 50 runs}
-\newcommand{\metric}[3][ink]{%
-  {\abdcmonomedium\fontsize{22}{22}\selectfont\color{#1}#2\par}%
-  \vskip 0.8mm%
-  {\fontsize{7.5}{9.5}\selectfont\color{muted}#3\par}}
-
-% Inline data marks: \databar{24mm}{bleu} draws a bar; \swatch{bleu} a legend key.
-\newcommand{\databar}[3][2.4mm]{{\color{#3}\rule[-0.25ex]{#2}{#1}}}
-\newcommand{\swatch}[1]{{\color{#1}\rule[-0.1ex]{1.6mm}{1.6mm}}}
-
-% -------------------------------------------------------------- boxes ----
-\tcbset{abdc/.style={enhanced, colback=raised, colframe=raised, boxrule=0pt,
-  arc=0.2mm, left=3mm, right=3mm, top=2.5mm, bottom=2.5mm, before upper app={\setlength{\parskip}{0.4em}\raggedright}}}
-% code / equations written as code
-\newtcolorbox{codepanel}[1][]{abdc, fontupper=\ttfamily\fontsize{7.8}{11.5}\selectfont, #1}
-\newcommand{\codecomment}[1]{{\color{muted}\#\ #1}}
-% a raised card, optional label: \begin{panel}[label=Stage 1]
-\pgfkeys{/tcb/label/.style={before upper={{\color{muted}\labeltext{#1}}\par\vskip1mm}}}
-\newtcolorbox{panel}[1][]{abdc, left=3.5mm, right=3.5mm, top=3mm, bottom=3mm, #1}
-% take-home: jaune fill, ink text, square
-\newtcolorbox{takehome}[1][]{enhanced, colback=abdc-jaune, colframe=abdc-jaune,
-  boxrule=0pt, sharp corners, left=4.5mm, right=4.5mm, top=4mm, bottom=4mm,
-  before upper app={\raggedright},
-  fontupper=\fontsize{11.5}{15}\selectfont\color{abdc-ink}, #1}
 
 % ------------------------------------------------------------- itemize ----
 \setbeamertemplate{itemize item}{\raisebox{0.28ex}{\color{ink}\rule{0.85ex}{0.85ex}}}

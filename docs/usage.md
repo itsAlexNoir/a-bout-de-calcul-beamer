@@ -117,3 +117,27 @@ Present `main-notes.pdf` with a dual-screen PDF presenter, e.g. [pympress](https
 ## Fonts in your own commands
 
 `\abdcdisplay` (Jost Bold), `\abdcdisplaysemi` (SemiBold), `\abdcdisplayheavy` (ExtraBold), `\abdcmonomedium` (Plex Mono Medium), `\ttfamily` (Plex Mono), `\sffamily` (Plex Sans, the default).
+
+## Posters
+
+Theme: `\usetheme[size=a0, orientation=portrait, columns=3]{abdcposter}` with `\documentclass{beamer}`. The whole poster is one `\begin{frame}[t] … \end{frame}`.
+
+| Option | Values | Effect |
+|---|---|---|
+| `size` | `a0` (default), `a1`, `a2` | sheet size; type, spacing and line widths scale with it |
+| `orientation` | `portrait` (default), `landscape` | landscape works best with `columns=4` and shorter figures |
+| `columns` | `3` (default) | number of columns `\postercol` divides the width into |
+
+| Command | What it makes |
+|---|---|
+| `\title{…}` | the title in the Noir band: uppercase, Jost ExtraBold, ~110 pt on A0. `\\` breaks lines; `\rouge{}` and `\bleu{}` colour one word each. Wrap characters that must not be uppercased in `\NoCaseChange{…}` (e.g. NF-`\NoCaseChange{κ}`B) |
+| `\author{…}`, `\institute{…}` | authors (~31 pt) and affiliations (~22 pt, muted) under the title |
+| `\begin{postercolumns}` | the column row; inside it `\begin{column}{\postercol{n}}` (n = columns spanned) |
+| `\postersection{Heading}` | numbered section: rouge numeral and Jost heading, with space above unless it opens a column |
+| `\begin{posterfigure}{caption}` | a raised figure panel with its caption underneath |
+| `\takehomemessage{…}` | the jaune band above the footer, with “TAKE HOME” |
+| `\posterfooter{left}{right}` | hairline footer: references left, contact right |
+| `\posterqr{url}` | a QR code above the contact (needs the `qrcode` package, in TeX Live) |
+| `\abdcmm{n}` | n millimetres at A0, scaled to the sheet size (use it for TikZ coordinates) |
+
+Body text is ~30 pt, captions ~22 pt, code ~25 pt, headline numbers ~79 pt on A0; nothing on the poster should go below 20 pt. Figure fonts follow the same scale (`\scriptsize` is 19 pt on A0), so pgfplots and TikZ figures drawn in the poster are legible from 2 m. If a pgfplots axis overflows its panel, reduce `width=` (labels count towards it).

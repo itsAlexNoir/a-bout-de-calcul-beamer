@@ -63,4 +63,9 @@ How to write and lay out slides with *À bout de calcul*. The same rules as the 
 
 ## Posters
 
-The poster layout of the design system (A0, Noir title band, three numbered columns, one jaune take-home band) is not part of this Beamer theme yet. `beamerposter` with this theme's colour and font themes is the natural next step.
+- A0 portrait, Papier. Three columns, 24 mm gutters, 48 mm outer margins.
+- Title band in Noir: the title is a claim, readable from 3 m, three lines at most; one rouge and one bleu word. No logos in the band; if an institution requires them, put them small in the footer, right.
+- Sections are numbered (rouge numerals) and read top to bottom, left to right. 4–6 sections, one figure each.
+- One jaune take-home band, above the footer. Nowhere else is jaune used behind text, except one `\highlight{}` on the key number.
+- Nothing below 20 pt, including axis labels inside figures.
+- Leave the same empty space at the bottom of each column rather than stretching figures to fill.

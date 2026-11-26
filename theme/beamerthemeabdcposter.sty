@@ -1,0 +1,217 @@
+% beamerthemeabdcposter.sty — "À bout de calcul" conference posters
+%
+% A0 portrait by default: a Noir title band, numbered sections in columns on
+% Papier, one jaune take-home band and a hairline footer. Built on
+% beamerposter; shares colours, fonts, plots and boxes with the slide theme.
+%
+%   \documentclass{beamer}
+%   \usetheme[size=a0, orientation=portrait, columns=3]{abdcposter}
+%
+% Options:
+%   size        = a0 | a1 | a2        (type and spacing scale with the sheet)
+%   orientation = portrait | landscape
+%   columns     = 3                    (4 is a good choice in landscape)
+%
+% Commands:
+%   \title \author \institute          the Noir band (\rouge{} / \bleu{} work in the title)
+%   \begin{postercolumns} \begin{column}{\postercol{1}} ... \end{postercolumns}
+%   \postersection{Heading}            numbered section: rouge numeral + heading
+%   \begin{posterfigure}{Fig. 1 — caption} ... \end{posterfigure}
+%   \takehomemessage{...}              the jaune band above the footer
+%   \posterfooter{references}{contact} the footer; \posterqr{url} adds a QR code
+%   plus everything shared with the slides: \rouge \bleu \highlight \metric
+%   \labeltext, codepanel, panel, takehome, tables, pgfplots [abdc], network styles
+%
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{beamerthemeabdcposter}[2026/11/26 v1.0 A bout de calcul poster theme]
+
+\RequirePackage{pgfopts}
+\RequirePackage{etoolbox}
+\RequirePackage{xfp}
+
+% ---------------------------------------------------------------- options ----
+\def\abdc@size{a0}\def\abdc@orient{portrait}\def\abdc@ncols{3}
+\pgfkeys{
+  /abdcposter/.cd,
+  size/.code        = {\def\abdc@size{#1}},
+  orientation/.code = {\def\abdc@orient{#1}},
+  columns/.code     = {\def\abdc@ncols{#1}},
+}
+\ProcessPgfPackageOptions{/abdcposter}
+
+% Scale factor relative to A0: every size below is written for A0.
+\def\abdc@s{1}
+\ifdefstring{\abdc@size}{a1}{\def\abdc@s{0.7071}}{}
+\ifdefstring{\abdc@size}{a2}{\def\abdc@s{0.5}}{}
+\newcommand{\abdc@fs}[2]{\fontsize{\fpeval{#1*\abdc@s}pt}{\fpeval{#2*\abdc@s}pt}\selectfont}
+\newcommand{\abdcmm}[1]{\fpeval{#1*\abdc@s}mm}
+
+\RequirePackage[orientation=\abdc@orient, size=\abdc@size, scale=1]{beamerposter}
+
+% ------------------------------------------------------------ size hooks ----
+% Set before abdc-components is loaded (A0 values, scaled).
+\def\abdc@labelfont{\abdc@fs{18}{23}}
+\def\abdc@metricfont{\abdc@fs{79}{79}}
+\def\abdc@metriclabelfont{\abdc@fs{22}{29}}
+\def\abdc@metricgap{\abdcmm{3}}
+\def\abdc@codefont{\abdc@fs{25.5}{37}}
+\def\abdc@takehomefont{\abdc@fs{40}{52}}
+\def\abdc@swatchsize{\abdcmm{6}}
+\def\abdc@barheight{\abdcmm{9}}
+
+\usecolortheme{abdc}
+\usefonttheme{abdc}
+\RequirePackage{abdc-plots}
+\RequirePackage{abdc-components}
+\RequirePackage{qrcode}
+
+% ------------------------------------------------------------- type scale ----
+% Body ~30 pt, captions ~22 pt on A0 (design system: Posters).
+\renewcommand{\tiny}{\abdc@fs{16}{21}}
+\renewcommand{\scriptsize}{\abdc@fs{19}{25}}
+\renewcommand{\footnotesize}{\abdc@fs{22}{29}}
+\renewcommand{\small}{\abdc@fs{26}{35}}
+\renewcommand{\normalsize}{\abdc@fs{30}{41}}
+\renewcommand{\large}{\abdc@fs{36}{47}}
+\renewcommand{\Large}{\abdc@fs{44}{54}}
+\renewcommand{\LARGE}{\abdc@fs{52}{60}}
+\renewcommand{\huge}{\abdc@fs{64}{70}}
+\renewcommand{\Huge}{\abdc@fs{80}{84}}
+\setbeamerfont{normal text}{size=\normalsize}
+\AtBeginDocument{\normalsize}
+
+% ----------------------------------------------------------------- layout ----
+\newlength{\abdcmargin}\setlength{\abdcmargin}{\abdcmm{48}}
+\newlength{\abdcgutter}\setlength{\abdcgutter}{\abdcmm{24}}
+\setbeamersize{text margin left=\abdcmargin, text margin right=\abdcmargin}
+\beamer@centeredfalse
+\setbeamertemplate{navigation symbols}{}
+\setlength{\parskip}{\abdcmm{4}}
+\linespread{1}
+
+% Boxes at poster scale
+\tcbset{
+  abdc/.append style={left=\abdcmm{10}, right=\abdcmm{10}, top=\abdcmm{8}, bottom=\abdcmm{8},
+    arc=\abdcmm{0.6}, before upper app={\setlength{\parskip}{\abdcmm{3}}}},
+  abdc panel/.append style={left=\abdcmm{10}, right=\abdcmm{10}, top=\abdcmm{9}, bottom=\abdcmm{9}},
+  abdc takehome/.append style={left=\abdcmm{24}, right=\abdcmm{24}, top=\abdcmm{20}, bottom=\abdcmm{20}},
+}
+
+% Lists
+\setbeamertemplate{itemize item}{\raisebox{0.28ex}{\color{ink}\rule{0.6em}{0.6em}}}
+\setbeamertemplate{itemize subitem}{\raisebox{0.32ex}{\color{muted}\rule{0.45em}{0.45em}}}
+\setbeamertemplate{enumerate item}{\abdcdisplay\color{rouge}\insertenumlabel}
+\addtobeamertemplate{itemize/enumerate body begin}{}{\setlength{\itemsep}{\abdcmm{4}}}
+
+% Plots and networks at poster scale
+\pgfplotsset{
+  abdc/.append style={
+    axis line style={line width=\fpeval{1.6*\abdc@s}pt},
+    tick style={line width=\fpeval{1.6*\abdc@s}pt},
+    major tick length=\abdcmm{3},
+    every axis plot post/.append style={line width=\fpeval{4*\abdc@s}pt, mark size=\fpeval{5*\abdc@s}pt},
+    legend style={font=\scriptsize\sffamily, /tikz/every even column/.append style={column sep=\abdcmm{8}}},
+  },
+}
+\tikzset{
+  gene/.style={circle, draw=ink, line width=\fpeval{2.2*\abdc@s}pt, fill=ground,
+    minimum size=\abdcmm{26}, inner sep=0pt, font=\scriptsize\bfseries, text=ink},
+  hub/.style={gene, fill=abdc-jaune, text=abdc-ink},
+  act/.style={-{Stealth[length=\abdcmm{6}, width=\abdcmm{5}]}, draw=rouge,
+    line width=\fpeval{3*\abdc@s}pt, shorten >=1pt},
+  inh/.style={-{Bar[width=\abdcmm{8}, line width=\fpeval{4.5*\abdc@s}pt]}, draw=bleu,
+    line width=\fpeval{3*\abdc@s}pt, shorten >=2pt},
+  flow/.style={-{Stealth[length=\abdcmm{6}, width=\abdcmm{6}]}, draw=ink, line width=\fpeval{3*\abdc@s}pt},
+}
+
+% ---------------------------------------------------------------- columns ----
+% \postercol{n}: width of n columns plus the gutters between them.
+\newlength{\abdc@colw}
+\AtBeginDocument{%
+  \setlength{\abdc@colw}{\dimexpr(\textwidth-\numexpr\abdc@ncols-1\relax\abdcgutter)/\abdc@ncols\relax}}
+\newcommand{\postercol}[1]{\dimexpr #1\abdc@colw + \numexpr#1-1\relax\abdcgutter\relax}
+\newenvironment{postercolumns}
+  {\begin{columns}[T, onlytextwidth]}
+  {\end{columns}}
+\newif\ifabdc@coltop
+\AtBeginEnvironment{column}{\global\abdc@coltoptrue}
+
+% --------------------------------------------------------------- sections ----
+\newcounter{postersection}
+\newlength{\abdc@numw}
+\newcommand{\postersection}[1]{%
+  \par
+  \ifabdc@coltop\global\abdc@coltopfalse\else\vskip\abdcmm{20}\fi
+  \refstepcounter{postersection}%
+  \settowidth{\abdc@numw}{\abdcdisplayheavy\abdc@fs{113}{96}\thepostersection}%
+  \noindent
+  \parbox[b]{\abdc@numw}{\abdcdisplayheavy\abdc@fs{113}{96}\color{rouge}\thepostersection}%
+  \hspace{\abdcmm{8}}%
+  \parbox[b]{\dimexpr\linewidth-\abdc@numw-\abdcmm{8}\relax}{\raggedright
+    \abdcdisplay\abdc@fs{51}{54}\color{ink}#1}\par
+  \vskip\abdcmm{12}}
+
+% ---------------------------------------------------------------- figures ----
+\newtcolorbox{abdc@figbox}{abdc, left=\abdcmm{8}, right=\abdcmm{8}, top=\abdcmm{8}, bottom=\abdcmm{8},
+  halign=center, before upper app={\centering}}
+\newenvironment{posterfigure}[1]
+  {\def\abdc@figcap{#1}\par\begin{abdc@figbox}}
+  {\end{abdc@figbox}\par\vskip\abdcmm{2}%
+   {\footnotesize\color{muted}\raggedright\abdc@figcap\par}\vskip\abdcmm{8}}
+
+% ------------------------------------------------------------- title band ----
+\setbeamercolor{poster band}{bg=abdc-noir, fg=abdc-noir-ink}
+\setbeamertemplate{headline}{%
+  \begin{beamercolorbox}[wd=\paperwidth, sep=0pt]{poster band}%
+    \abdcnoircolors
+    \vskip\abdcmm{40}%
+    \hspace*{\abdcmargin}%
+    \begin{minipage}[t]{\dimexpr\paperwidth-2\abdcmargin\relax}
+      {\abdcdisplayheavy\abdc@fs{110}{104}\raggedright\hyphenpenalty=10000
+       \addfontfeatures{LetterSpace=-1}\MakeTextUppercase{\inserttitle}\par}%
+      \vskip\abdcmm{16}%
+      {\abdc@fs{31}{40}\color{ink}\insertauthor\par}%
+      \vskip\abdcmm{4}%
+      {\abdc@fs{22}{29}\color{muted}\insertinstitute\par}%
+    \end{minipage}\par
+    \vskip\abdcmm{32}%
+  \end{beamercolorbox}%
+  \vskip\abdcmm{32}%
+}
+
+% ---------------------------------------------------- take-home and footer ----
+\def\abdc@takehome{}\def\abdc@footleft{}\def\abdc@footright{}\def\abdc@qr{}
+\newcommand{\takehomemessage}[1]{\def\abdc@takehome{#1}}
+\newcommand{\posterfooter}[2]{\def\abdc@footleft{#1}\def\abdc@footright{#2}}
+\newcommand{\posterqr}[1]{\def\abdc@qr{#1}}
+\setbeamertemplate{footline}{%
+  \ifx\abdc@takehome\@empty\else
+    \hspace*{\abdcmargin}%
+    \begin{minipage}{\dimexpr\paperwidth-2\abdcmargin\relax}
+      \begin{tcolorbox}[abdc takehome, fontupper=\abdc@takehomefont\color{abdc-ink}]
+        \begin{minipage}[c]{\abdcmm{120}}
+          {\abdcdisplayheavy\abdc@fs{62}{58}\MakeTextUppercase{Take\\home}}%
+        \end{minipage}\hspace{\abdcmm{24}}%
+        \begin{minipage}[c]{\dimexpr\linewidth-\abdcmm{144}\relax}\raggedright
+          \abdc@takehome
+        \end{minipage}%
+      \end{tcolorbox}
+    \end{minipage}\par
+    \vskip\abdcmm{24}%
+  \fi
+  \hspace*{\abdcmargin}%
+  \begin{minipage}{\dimexpr\paperwidth-2\abdcmargin\relax}
+    {\color{rulecolor}\rule{\linewidth}{\fpeval{1.2*\abdc@s}pt}}\par\vskip\abdcmm{6}%
+    \footnotesize\color{muted}%
+    \begin{minipage}[b]{0.72\linewidth}\raggedright\abdc@footleft\end{minipage}\hfill%
+    \begin{minipage}[b]{0.26\linewidth}\raggedleft
+      \ifx\abdc@qr\@empty\else
+        {\color{abdc-ink}\qrcode[height=\abdcmm{30}]{\abdc@qr}}\par\vskip\abdcmm{3}%
+      \fi
+      \abdc@footright
+    \end{minipage}%
+  \end{minipage}\par
+  \vskip\abdcmm{24}%
+}
+
+\endinput

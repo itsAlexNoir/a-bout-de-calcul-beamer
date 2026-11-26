@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        deck: [template, talks/2026-11-aim1-rewire]   # add new talks here
+        deck: [template, talks/2026-11-aim1-rewire, posters/template]   # add new talks and posters here
     steps:
       - uses: actions/checkout@v4
 
@@ -33,7 +33,7 @@ jobs:
 
       - name: Name the PDF
         run: |
-          name=$(basename "${{ matrix.deck }}")
+          name=$(echo "${{ matrix.deck }}" | tr '/' '-')
           cp "${{ matrix.deck }}/main.pdf" "$name.pdf"
           echo "PDF_NAME=$name" >> "$GITHUB_ENV"
 
