@@ -10,7 +10,11 @@
 % Options:
 %   size        = a0 | a1 | a2        (type and spacing scale with the sheet)
 %   orientation = portrait | landscape
-%   columns     = 3                    (4 is a good choice in landscape)
+%   columns     = 3 | 4 | ...          (default 3 in portrait, 4 in landscape)
+%
+% Size figure heights with \textheight (the height left between the title
+% band and the take-home band), not \linewidth: columns are much wider in
+% landscape while the page is shorter, so width-based heights overflow.
 %
 % Commands:
 %   \title \author \institute          the Noir band (\rouge{} / \bleu{} work in the title)
@@ -30,7 +34,7 @@
 \RequirePackage{xfp}
 
 % ---------------------------------------------------------------- options ----
-\def\abdc@size{a0}\def\abdc@orient{portrait}\def\abdc@ncols{3}
+\def\abdc@size{a0}\def\abdc@orient{portrait}\def\abdc@ncols{}
 \pgfkeys{
   /abdcposter/.cd,
   size/.code        = {\def\abdc@size{#1}},
@@ -38,6 +42,11 @@
   columns/.code     = {\def\abdc@ncols{#1}},
 }
 \ProcessPgfPackageOptions{/abdcposter}
+\newif\ifabdc@landscape
+\ifdefstring{\abdc@orient}{landscape}{\abdc@landscapetrue}{}
+\ifx\abdc@ncols\@empty
+  \ifabdc@landscape\def\abdc@ncols{4}\else\def\abdc@ncols{3}\fi
+\fi
 
 % Scale factor relative to A0: every size below is written for A0.
 \def\abdc@s{1}
@@ -83,6 +92,17 @@
 % ----------------------------------------------------------------- layout ----
 \newlength{\abdcmargin}\setlength{\abdcmargin}{\abdcmm{48}}
 \newlength{\abdcgutter}\setlength{\abdcgutter}{\abdcmm{24}}
+% Vertical spacing of the title band and footer. Landscape A0 is only 841 mm
+% tall, so these are tighter there to leave more height for the columns.
+\ifabdc@landscape
+  \def\abdc@bandtop{\abdcmm{28}}\def\abdc@bandbottom{\abdcmm{22}}\def\abdc@bandafter{\abdcmm{22}}
+  \def\abdc@footgap{\abdcmm{16}}\def\abdc@footbottom{\abdcmm{16}}
+  \def\abdc@thpad{\abdcmm{14}}
+\else
+  \def\abdc@bandtop{\abdcmm{40}}\def\abdc@bandbottom{\abdcmm{32}}\def\abdc@bandafter{\abdcmm{32}}
+  \def\abdc@footgap{\abdcmm{24}}\def\abdc@footbottom{\abdcmm{24}}
+  \def\abdc@thpad{\abdcmm{20}}
+\fi
 \setbeamersize{text margin left=\abdcmargin, text margin right=\abdcmargin}
 \beamer@centeredfalse
 \setbeamertemplate{navigation symbols}{}
@@ -94,7 +114,7 @@
   abdc/.append style={left=\abdcmm{10}, right=\abdcmm{10}, top=\abdcmm{8}, bottom=\abdcmm{8},
     arc=\abdcmm{0.6}, before upper app={\setlength{\parskip}{\abdcmm{3}}}},
   abdc panel/.append style={left=\abdcmm{10}, right=\abdcmm{10}, top=\abdcmm{9}, bottom=\abdcmm{9}},
-  abdc takehome/.append style={left=\abdcmm{24}, right=\abdcmm{24}, top=\abdcmm{20}, bottom=\abdcmm{20}},
+  abdc takehome/.append style={left=\abdcmm{24}, right=\abdcmm{24}, top=\abdc@thpad, bottom=\abdc@thpad},
 }
 
 % Lists
@@ -164,7 +184,7 @@
 \setbeamertemplate{headline}{%
   \begin{beamercolorbox}[wd=\paperwidth, sep=0pt]{poster band}%
     \abdcnoircolors
-    \vskip\abdcmm{40}%
+    \vskip\abdc@bandtop
     \hspace*{\abdcmargin}%
     \begin{minipage}[t]{\dimexpr\paperwidth-2\abdcmargin\relax}
       {\abdcdisplayheavy\abdc@fs{110}{104}\raggedright\hyphenpenalty=10000
@@ -174,9 +194,9 @@
       \vskip\abdcmm{4}%
       {\abdc@fs{22}{29}\color{muted}\insertinstitute\par}%
     \end{minipage}\par
-    \vskip\abdcmm{32}%
+    \vskip\abdc@bandbottom
   \end{beamercolorbox}%
-  \vskip\abdcmm{32}%
+  \vskip\abdc@bandafter
 }
 
 % ---------------------------------------------------- take-home and footer ----
@@ -197,7 +217,7 @@
         \end{minipage}%
       \end{tcolorbox}
     \end{minipage}\par
-    \vskip\abdcmm{24}%
+    \vskip\abdc@footgap
   \fi
   \hspace*{\abdcmargin}%
   \begin{minipage}{\dimexpr\paperwidth-2\abdcmargin\relax}
@@ -211,7 +231,7 @@
       \abdc@footright
     \end{minipage}%
   \end{minipage}\par
-  \vskip\abdcmm{24}%
+  \vskip\abdc@footbottom
 }
 
 \endinput

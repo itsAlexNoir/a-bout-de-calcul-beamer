@@ -1,0 +1,148 @@
+% ---------------------------------------------------------------------------
+%  À bout de calcul — A0 landscape poster template
+%  Build: latexmk          (the .latexmkrc next to this file finds ../../theme)
+%  Content is illustrative; replace it with yours.
+%  Figure heights are fractions of \textheight (the height between the title
+%  band and the take-home band), so they do not grow with column width.
+%  Landscape A0 is 841 mm tall: keep figures short and use four columns.
+%  For a portrait poster start from ../template.
+% ---------------------------------------------------------------------------
+\documentclass{beamer}
+\usetheme[size=a0, orientation=landscape, columns=4]{abdcposter}
+
+\title{Delays, \rouge{not} noise,\\ set the \bleu{rhythm}\\ of NF-\NoCaseChange{κ}B signaling}
+\author{Alex de la Calle · Co-author · Co-author · Senior author}
+\institute{Instituto de Biología Funcional y Genómica (IBFG) · Salamanca · email@usal.es}
+
+\takehomemessage{A single delayed negative feedback loop is enough to set the NF-κB rhythm. Noise shapes cell-to-cell variability, not the period.}
+\posterfooter
+  {Illustrative content. References: Hoffmann et al., Science 2002; Nelson et al., Science 2004; Monk, Curr.\ Biol.\ 2003}
+  {github.com/your-lab/project}
+\posterqr{https://github.com/your-lab/project}
+
+\begin{document}
+\begin{frame}[t]
+\begin{postercolumns}
+
+% ------------------------------------------------------------- column 1 ----
+\begin{column}{\postercol{1}}
+
+\postersection{Question}
+Single cells stimulated with TNF show oscillating nuclear NF-κB. Are the oscillations set by transcriptional delays in negative feedback, or by stochastic bursting?
+
+\begin{codepanel}
+  \codecomment{delayed negative feedback}\\
+  dx/dt = \bleu{\(\alpha\)}·f(y(t−\bleu{\(\tau\)})) − \bleu{\(\mu\)}x\\
+  dy/dt = \bleu{\(\beta\)}·x − \bleu{\(\nu\)}y
+\end{codepanel}
+
+We compare a delay ODE model and a stochastic model without delay against live-cell imaging of 1,204 cells.
+
+\postersection{Model fits the data}
+\begin{posterfigure}{Fig.~1 — Mean nuclear NF-κB (red points) and the delay-model fit (blue line), 0–10 h.}
+  \begin{tikzpicture}
+    \begin{axis}[abdc, width=0.9\linewidth, height=0.24\textheight, xtick distance=2, ytick distance=0.5,
+        xlabel={Time (h)}, ylabel={NF-κB (norm.)}, xmin=0, xmax=10, ymin=0, ymax=1.1,
+        legend columns=2, legend style={at={(0,1.04)}, anchor=south west}]
+      \addplot[abdc-data1, smooth, domain=0:10, samples=150, no markers]
+        {0.5 + 0.38*sin(deg(2*pi*x/2.6 - 0.9))*exp(-0.04*x)};
+      \addlegendentry{Delay model}
+      \addplot[only marks, abdc-data2, mark=*] coordinates {
+        (0,0.22) (0.85,0.74) (1.7,0.84) (2.55,0.34) (3.4,0.2) (4.25,0.72) (5.1,0.8)
+        (5.95,0.4) (6.8,0.24) (7.65,0.66) (8.5,0.76) (9.35,0.42)};
+      \addlegendentry{Observed}
+    \end{axis}
+  \end{tikzpicture}
+\end{posterfigure}
+\end{column}
+
+% ------------------------------------------------------------- column 2 ----
+\begin{column}{\postercol{1}}
+
+\postersection{The network}
+\begin{posterfigure}{Fig.~2 — Two negative feedback loops (IκBα, A20) close on the NF-κB hub. Arrows activate, bars inhibit.}
+  \begin{tikzpicture}[x=\abdcmm{48}, y=0.085\textheight]
+    \node[gene] (tnfr) at (0,2)    {TNFR};
+    \node[hub]  (nfkb) at (2,1)    {NF-κB};
+    \node[gene] (il6)  at (4,2)    {IL6};
+    \node[gene] (ikb)  at (4,0)    {IκBα};
+    \node[gene] (a20)  at (2,-0.6) {A20};
+    \draw[act] (tnfr) -- (nfkb);
+    \draw[act] (nfkb) -- (il6);
+    \draw[act] (nfkb) -- (ikb);
+    \draw[inh] (ikb) to[bend left=30] (nfkb);
+    \draw[act] (nfkb) -- (a20);
+    \draw[inh] (a20) to[bend left=25] (tnfr);
+  \end{tikzpicture}
+\end{posterfigure}
+
+Only the delayed IκBα loop is needed for sustained oscillations; A20 sets their damping.
+
+\metric[rouge]{\(\tau^\ast\) = 14 min}{Critical delay above which the steady state loses stability.}
+\end{column}
+
+% ------------------------------------------------------------- column 3 ----
+\begin{column}{\postercol{1}}
+
+\postersection{Prediction, then test}
+\begin{posterfigure}{Fig.~3 — Predicted change in oscillation period. Red: longer, blue: shorter.}
+  \begin{tikzpicture}
+    \begin{axis}[abdc, width=0.8\linewidth, height=0.3\textheight,
+        xbar, bar shift=0pt, bar width=\abdcmm{16}, xmin=-40, xmax=40, xtick={-40,-20,0,20,40},
+        axis x line=bottom, axis y line=left, y axis line style={draw=none},
+        ytick={0,...,4}, yticklabels={IκBα ↑, A20 KO, τ − 30\%, τ + 30\%, TNF ×2},
+        yticklabel style={font=\small\sffamily, text=ink}, ytick style={draw=none},
+        xlabel={Change in period (\%)}, ymin=-0.7, ymax=4.7,
+        nodes near coords={\pgfmathprintnumber[showpos]{\pgfplotspointmeta}\,\%},
+        nodes near coords style={font=\scriptsize\sffamily, text=muted},
+        point meta=x, clip=false]
+      \addplot[fill=abdc-bleu, draw=none] coordinates {(-27,0) (-20,2) (-3,4)};
+      \addplot[fill=abdc-rouge, draw=none] coordinates {(5,1) (31,3)};
+      \draw[rulecolor, line width=1.6pt] (axis cs:0,-0.7) -- (axis cs:0,4.7);
+    \end{axis}
+  \end{tikzpicture}
+\end{posterfigure}
+Lengthening τ by 30\,\% should slow the rhythm by about 31\,\%. Tested with an IκBα promoter-delay construct: \highlight{+28 ± 6\,\%}.
+\end{column}
+
+% ------------------------------------------------------------- column 4 ----
+\begin{column}{\postercol{1}}
+
+\postersection{Which parameters matter}
+\begin{posterfigure}{Fig.~4 — Total-order Sobol indices, 10⁴ samples. Darker means more sensitive.}
+  \begin{tikzpicture}
+    \begin{axis}[abdc heatmap=seq, width=0.76\linewidth, height=0.22\textheight,
+        point meta min=0, point meta max=1,
+        xtick={0,...,3}, xticklabels={Period, Amplitude, Onset, Damping},
+        ytick={0,...,4}, yticklabels={τ, α, μ, β, ν},
+        xticklabel style={font=\scriptsize\sffamily, text=muted, rotate=35, anchor=north east},
+        yticklabel style={font=\small\sffamily, text=ink},
+        colorbar style={width=\abdcmm{8}, ytick={0,0.5,1}}]
+      \addplot[matrix plot*, mesh/cols=4, point meta=explicit, draw=ground, line width=2pt]
+        table[meta=v] {figures/sobol.dat};
+    \end{axis}
+  \end{tikzpicture}
+\end{posterfigure}
+
+The delay τ dominates period and onset; degradation rates mainly set damping.
+
+\postersection{Methods}
+\begin{itemize}
+  \item Delay ODEs solved with an adaptive solver
+  \item Parameters by Bayesian inference: 4 chains, \(\hat{R} < 1.01\)
+  \item Live-cell imaging, 1,204 cells, 3 replicates
+\end{itemize}
+
+\begin{tabularx}{\linewidth}{@{} X r r @{}}
+  \toprule
+  \thead{Model} & \thead{R²} & \thead{ΔAIC} \\
+  \midrule
+  Delay ODE & \rouge{0.94} & 0 \\
+  Stochastic, no delay & 0.61 & 212 \\
+  \bottomrule
+\end{tabularx}\par
+\end{column}
+
+\end{postercolumns}
+\end{frame}
+\end{document}

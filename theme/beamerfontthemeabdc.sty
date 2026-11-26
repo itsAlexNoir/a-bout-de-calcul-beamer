@@ -57,21 +57,58 @@
 
 % ------------------------------------------------------------- display ----
 % Three weights: semibold (kickers), bold (titles), extrabold (intertitles).
+%
+% Jost has no Greek, so the κ of NF-κB or a τ in a title would vanish.
+% Greek letters in display text are set in bold IBM Plex Sans instead:
+% LuaLaTeX uses a luaotfload font fallback, XeLaTeX an interchar class.
+\IfFontExistsTF{IBMPlexSans-Bold.otf}
+  {\def\abdc@greekfile{IBMPlexSans-Bold.otf}}
+  {\def\abdc@greekfile{texgyreheros-bold.otf}}
+\ifLuaTeX
+  \directlua{luaotfload.add_fallback("abdcgreek", {"file:\abdc@greekfile:mode=node;"})}
+  \def\abdc@displayfeat{RawFeature={fallback=abdcgreek}}
+\else
+  \def\abdc@displayfeat{}
+\fi
 \newcommand{\abdc@display@files}[2]{% #1 = basename, #2 = extension
-  \newfontfamily\abdcdisplaysemi{#1}[Extension=#2, UprightFont=*-SemiBold]%
-  \newfontfamily\abdcdisplay{#1}[Extension=#2, UprightFont=*-Bold, BoldFont=*-ExtraBold]%
-  \newfontfamily\abdcdisplayheavy{#1}[Extension=#2, UprightFont=*-ExtraBold]%
+  \edef\abdc@tmp{\noexpand\newfontfamily\noexpand\abdcdisplaysemi{#1}[Extension=#2, UprightFont=*-SemiBold, \abdc@displayfeat]%
+    \noexpand\newfontfamily\noexpand\abdcdisplay{#1}[Extension=#2, UprightFont=*-Bold, BoldFont=*-ExtraBold, \abdc@displayfeat]%
+    \noexpand\newfontfamily\noexpand\abdcdisplayheavy{#1}[Extension=#2, UprightFont=*-ExtraBold, \abdc@displayfeat]}%
+  \abdc@tmp
 }
 \IfFontExistsTF{Jost-Bold.ttf}{%
   \abdc@display@files{Jost}{.ttf}\def\abdc@displayfound{Jost}%
 }{\IfFontExistsTF{Jost-Bold.otf}{%
   \abdc@display@files{Jost}{.otf}\def\abdc@displayfound{Jost}%
 }{%
-  \newfontfamily\abdcdisplaysemi{texgyreadventor}[Extension=.otf, UprightFont=*-bold]%
-  \newfontfamily\abdcdisplay{texgyreadventor}[Extension=.otf, UprightFont=*-bold]%
-  \newfontfamily\abdcdisplayheavy{texgyreadventor}[Extension=.otf, UprightFont=*-bold]%
+  % Adventor has only a bold weight: all three map to it.
+  \edef\abdc@tmp{\noexpand\newfontfamily\noexpand\abdcdisplaysemi{texgyreadventor}[Extension=.otf, UprightFont=*-bold, \abdc@displayfeat]%
+    \noexpand\newfontfamily\noexpand\abdcdisplay{texgyreadventor}[Extension=.otf, UprightFont=*-bold, \abdc@displayfeat]%
+    \noexpand\newfontfamily\noexpand\abdcdisplayheavy{texgyreadventor}[Extension=.otf, UprightFont=*-bold, \abdc@displayfeat]}%
+  \abdc@tmp
   \def\abdc@displayfound{TeX Gyre Adventor (fallback for Jost: run scripts/get-fonts)}%
 }}
+\ifXeTeX
+  \newfontfamily\abdc@greekfont{\abdc@greekfile}
+  \newXeTeXintercharclass\abdc@greekclass
+  \count@="0370
+  \loop
+    \XeTeXcharclass\count@=\abdc@greekclass
+  \ifnum\count@<"03FF \advance\count@\@ne \repeat
+  % Switch to the Greek font on entry and back to the display face on exit.
+  \XeTeXinterchartoks 0 \abdc@greekclass = {\abdc@greekfont}
+  \XeTeXinterchartoks 4095 \abdc@greekclass = {\abdc@greekfont}
+  \XeTeXinterchartoks \abdc@greekclass 0 = {\abdc@displaycurrent}
+  \XeTeXinterchartoks \abdc@greekclass 4095 = {\abdc@displaycurrent}
+  % Only display text switches; body text in Plex already has Greek.
+  \let\abdc@displaysemi@font\abdcdisplaysemi
+  \let\abdc@display@font\abdcdisplay
+  \let\abdc@displayheavy@font\abdcdisplayheavy
+  \def\abdc@xedisplay#1{#1\let\abdc@displaycurrent#1\XeTeXinterchartokenstate=\@ne}
+  \DeclareRobustCommand\abdcdisplaysemi{\abdc@xedisplay\abdc@displaysemi@font}
+  \DeclareRobustCommand\abdcdisplay{\abdc@xedisplay\abdc@display@font}
+  \DeclareRobustCommand\abdcdisplayheavy{\abdc@xedisplay\abdc@displayheavy@font}
+\fi
 
 % ---------------------------------------------------------------- math ----
 % Equations in Latin Modern (Computer Modern), as the design system asks.

@@ -2,6 +2,9 @@
 %  À bout de calcul — A0 poster template
 %  Build: latexmk          (the .latexmkrc next to this file finds ../../theme)
 %  Content is illustrative; replace it with yours.
+%  Figure heights are fractions of \textheight (the height between the title
+%  band and the take-home band), so they do not grow with column width.
+%  For a landscape poster start from ../template-landscape.
 % ---------------------------------------------------------------------------
 \documentclass{beamer}
 \usetheme[size=a0, orientation=portrait, columns=3]{abdcposter}
@@ -37,7 +40,7 @@ We compare a delay ODE model and a stochastic model without delay against live-c
 \postersection{Model fits the data}
 \begin{posterfigure}{Fig.~1 — Mean nuclear NF-κB (red points) and the delay-model fit (blue line), 0–10 h.}
   \begin{tikzpicture}
-    \begin{axis}[abdc, width=0.86\linewidth, height=0.95\linewidth, xtick distance=2, ytick distance=0.5,
+    \begin{axis}[abdc, width=0.86\linewidth, height=0.29\textheight, xtick distance=2, ytick distance=0.5,
         xlabel={Time (h)}, ylabel={NF-κB (norm.)}, xmin=0, xmax=10, ymin=0, ymax=1.1,
         legend columns=2, legend style={at={(0,1.04)}, anchor=south west}]
       \addplot[abdc-data1, smooth, domain=0:10, samples=150, no markers]
@@ -79,7 +82,7 @@ Only the delayed IκBα loop is needed for sustained oscillations; A20 sets thei
 \postersection{Prediction, then test}
 \begin{posterfigure}{Fig.~3 — Predicted change in oscillation period. Red: longer, blue: shorter.}
   \begin{tikzpicture}
-    \begin{axis}[abdc, width=0.78\linewidth, height=0.8\linewidth,
+    \begin{axis}[abdc, width=0.78\linewidth, height=0.244\textheight,
         xbar, bar shift=0pt, bar width=\abdcmm{16}, xmin=-40, xmax=40, xtick={-40,-20,0,20,40},
         axis x line=bottom, axis y line=left, y axis line style={draw=none},
         ytick={0,...,4}, yticklabels={IκBα ↑, A20 KO, τ − 30\%, τ + 30\%, TNF ×2},
@@ -103,7 +106,7 @@ Lengthening τ by 30\,\% should slow the rhythm by about 31\,\%. Tested with an 
 \postersection{Which parameters matter}
 \begin{posterfigure}{Fig.~4 — Total-order Sobol indices, 10⁴ samples. Darker means more sensitive.}
   \begin{tikzpicture}
-    \begin{axis}[abdc heatmap=seq, width=0.84\linewidth, height=1.02\linewidth,
+    \begin{axis}[abdc heatmap=seq, width=0.84\linewidth, height=0.31\textheight,
         point meta min=0, point meta max=1,
         xtick={0,...,3}, xticklabels={Period, Amplitude, Onset, Damping},
         ytick={0,...,4}, yticklabels={τ, α, μ, β, ν},

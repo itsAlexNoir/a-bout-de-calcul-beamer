@@ -47,6 +47,12 @@
 \DeclareRobustCommand{\bleu}[1]{{\color{bleu}#1}}
 \DeclareRobustCommand{\muted}[1]{{\color{muted}#1}}
 \DeclareRobustCommand{\highlight}[1]{{\setlength{\fboxsep}{0.12em}\colorbox{abdc-jaune}{\strut\color{abdc-ink}#1}}}
+% In PDF metadata and bookmarks (title, section names) keep only the text.
+\ifdefined\pdfstringdefDisableCommands
+  \pdfstringdefDisableCommands{%
+    \let\rouge\@firstofone \let\bleu\@firstofone \let\muted\@firstofone
+    \let\highlight\@firstofone \let\NoCaseChange\@firstofone}
+\fi
 \newcommand{\labeltext}[1]{{\abdcdisplaysemi\abdc@labelfont
   \addfontfeatures{LetterSpace=14}\MakeTextUppercase{#1}}}
 

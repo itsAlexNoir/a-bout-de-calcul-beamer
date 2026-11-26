@@ -22,3 +22,6 @@ main-notes.pdf
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Local data (not part of the theme)
+data/

@@ -125,8 +125,8 @@ Theme: `\usetheme[size=a0, orientation=portrait, columns=3]{abdcposter}` with `\
 | Option | Values | Effect |
 |---|---|---|
 | `size` | `a0` (default), `a1`, `a2` | sheet size; type, spacing and line widths scale with it |
-| `orientation` | `portrait` (default), `landscape` | landscape works best with `columns=4` and shorter figures |
-| `columns` | `3` (default) | number of columns `\postercol` divides the width into |
+| `orientation` | `portrait` (default), `landscape` | landscape A0 leaves about 470 mm between the bands (portrait: 763 mm), so it needs four columns and shorter figures; start from `posters/template-landscape` |
+| `columns` | `3` in portrait, `4` in landscape (defaults) | number of columns `\postercol` divides the width into |
 
 | Command | What it makes |
 |---|---|
@@ -141,3 +141,7 @@ Theme: `\usetheme[size=a0, orientation=portrait, columns=3]{abdcposter}` with `\
 | `\abdcmm{n}` | n millimetres at A0, scaled to the sheet size (use it for TikZ coordinates) |
 
 Body text is ~30 pt, captions ~22 pt, code ~25 pt, headline numbers ~79 pt on A0; nothing on the poster should go below 20 pt. Figure fonts follow the same scale (`\scriptsize` is 19 pt on A0), so pgfplots and TikZ figures drawn in the poster are legible from 2 m. If a pgfplots axis overflows its panel, reduce `width=` (labels count towards it).
+
+**Figure heights.** Write them as a fraction of `\textheight`, the height between the title band and the take-home band: `height=0.25\textheight`, or `y=0.08\textheight` for TikZ coordinates. A height written as a fraction of `\linewidth` grows with the column width. Landscape columns are about 1.4× wider than portrait ones while the page is shorter, so such figures run past the take-home band.
+
+**Lowercase in titles.** The poster title, slide kickers, intertitles and chapter lines are uppercased automatically. Wrap anything that must keep its case in `\NoCaseChange{…}`, e.g. `NF-\NoCaseChange{κ}B`. Jost has no Greek letters, so Greek in display text is set in bold IBM Plex Sans automatically (both LuaLaTeX and XeLaTeX).

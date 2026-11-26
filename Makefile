@@ -4,11 +4,13 @@
 #   make notes T=talks/<name>    slides + speaker notes (main-notes.pdf)
 #   make new   NAME=<name>       copy the slide template to talks/<name>
 #   make new-poster NAME=<name>  copy the poster template to posters/<name>
+#                                (add LANDSCAPE=1 for the 4-column landscape one)
 #   make fonts                   download Jost into fonts/
 #   make clean
 # Set ABDC_ENGINE=xelatex to build with XeLaTeX instead of LuaLaTeX.
 
 DECKS := template $(wildcard talks/*) $(wildcard posters/*)
+POSTER_SRC := posters/template$(if $(LANDSCAPE),-landscape,)
 
 .PHONY: all talk notes new new-poster fonts clean $(DECKS)
 
@@ -37,8 +39,8 @@ new-poster:
 	@test -n "$(NAME)" || (echo "usage: make new-poster NAME=<yyyy-conference>" && exit 1)
 	@test ! -e posters/$(NAME) || (echo "posters/$(NAME) already exists" && exit 1)
 	mkdir -p posters/$(NAME)
-	cp posters/template/main.tex posters/template/.latexmkrc posters/$(NAME)/
-	cp -r posters/template/figures posters/$(NAME)/
+	cp $(POSTER_SRC)/main.tex $(POSTER_SRC)/.latexmkrc posters/$(NAME)/
+	cp -r $(POSTER_SRC)/figures posters/$(NAME)/
 	@echo "Created posters/$(NAME). Edit posters/$(NAME)/main.tex, then: make talk T=posters/$(NAME)"
 
 fonts:

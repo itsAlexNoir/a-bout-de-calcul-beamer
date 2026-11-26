@@ -19,13 +19,14 @@ theme/                       the theme: copy this folder (or point TEXINPUTS at 
   beamerfontthemeabdc.sty      Jost / IBM Plex Sans / IBM Plex Mono, with fallbacks
   abdc-plots.sty               pgfplots and TikZ styles (also usable in standalone figures)
   abdc.mplstyle                matplotlib style, so Python figures match the slides
-fonts/                       IBM Plex Sans and Mono (OFL); Jost goes here too (see below)
+fonts/                       IBM Plex Sans, IBM Plex Mono and Jost (all OFL)
 template/                    starter deck showing every slide type — copy it for a new talk
 talks/2026-11-aim1-rewire/   "Aim 1 Rewire — Preliminary results", 32 slides with speaker notes
 posters/template/            A0 portrait poster: Noir title band, numbered sections, take-home band
+posters/template-landscape/  the same poster in A0 landscape, four columns
 docs/usage.md                every command and environment, with examples
 docs/design-rules.md         how to write and lay out slides in this system
-scripts/                     get-fonts.sh / get-fonts.ps1: download Jost
+scripts/                     get-fonts.sh / get-fonts.ps1: re-download Jost if it is missing
 .github/workflows/build.yml  builds every deck on push and attaches the PDFs
 ```
 
@@ -39,14 +40,16 @@ scripts/                     get-fonts.sh / get-fonts.ps1: download Jost
 
 | Role | Font | Where it comes from |
 |---|---|---|
-| Titles, intertitles, kickers | **Jost** (SemiBold, Bold, ExtraBold) | run `scripts/get-fonts`, or install from Google Fonts |
+| Titles, intertitles, kickers | **Jost** (SemiBold, Bold, ExtraBold) | included in `fonts/` |
 | Text | **IBM Plex Sans** | included in `fonts/` |
 | Code, numbers | **IBM Plex Mono** | included in `fonts/` |
 | Equations | Latin Modern Math | in every TeX distribution |
 
 The theme finds fonts by file name in `fonts/`, next to your `.tex` file, or installed on the system. **If Jost is missing, titles fall back to TeX Gyre Adventor** (a free Futura-like face that comes with TeX Live), so the decks always compile. The build log says which fonts were used: look for the line starting with `[abdc]`.
 
-To get Jost once:
+Jost has no Greek letters, so Greek in titles (the κ of NF-κB) is set in bold IBM Plex Sans automatically.
+
+If the Jost files are missing (e.g. a copy of `theme/` without `fonts/`), get them again with:
 
 ```bash
 # macOS / Linux (needs Python 3)
@@ -72,6 +75,7 @@ make talk T=talks/2026-11-aim1-rewire
 make notes T=talks/2026-11-aim1-rewire   # main-notes.pdf: slides + speaker notes side by side
 make new NAME=2027-01-lab-meeting        # copy the template to talks/2027-01-lab-meeting
 make new-poster NAME=2027-iccsb          # copy the poster template to posters/2027-iccsb
+make new-poster NAME=2027-iccsb LANDSCAPE=1   # ... the landscape one instead
 make talk T=posters/template             # build one poster
 make fonts                 # fetch Jost
 make clean
@@ -162,7 +166,7 @@ make new-poster NAME=2027-iccsb
 \end{document}
 ```
 
-The title band, take-home band and footer are drawn by the theme. `\postercol{2}` spans two columns. Everything from the slides works on posters too (`\metric`, `\highlight`, tables, `[abdc]` plots, network styles), scaled for A0. See [`docs/usage.md`](docs/usage.md#posters).
+The title band, take-home band and footer are drawn by the theme. `\postercol{2}` spans two columns. Give figure heights as a fraction of `\textheight` (e.g. `height=0.25\textheight`), not of `\linewidth`, so they keep fitting when the column width changes. For landscape, start from `posters/template-landscape` (`orientation=landscape` defaults to four columns). Everything from the slides works on posters too (`\metric`, `\highlight`, tables, `[abdc]` plots, network styles), scaled for A0. See [`docs/usage.md`](docs/usage.md#posters).
 
 ## Figures
 
